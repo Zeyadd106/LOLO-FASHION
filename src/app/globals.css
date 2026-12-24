@@ -1,0 +1,232 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   LOLO FASHION — Design System (LOLO Gold Atelier)
+   --------------------------------------------------------------------------
+   Inspired by the layout language of premium fashion flagships (large
+   full-bleed heroes, editorial grids, stacked category chapters, minimal
+   overlaid typography), rebuilt on the LOLO Gold Atelier palette:
+   warm black typography, champagne surfaces, and rich gold accents.
+
+   Brand tokens:
+   - `brand`      : primary action color (warm black)
+   - `brand-deep` : pressed / darkest surface
+   - `brand-mist` : champagne tinted surfaces
+   - `brand-line` : hairlines and borders
+   - `gold`       : signature gold accent
+   - `ink`        : primary text (warm black)
+   - `foreground` : page text
+   ========================================================================== */
+
+:root {
+  /* Midnight Plum palette: deep plum, rosewood, dusty rose, ivory, espresso. */
+  --background: #f7f4f2;
+  --foreground: #29232a;
+  --brand-rgb: 84 38 61;
+
+  --brand: #54263d;
+  --brand-deep: #3b1c2b;
+  --brand-hover: #3b1c2b;
+  --brand-ink: #29232a;
+  --brand-mist: #f8eff0;
+  --brand-line: #e7dde1;
+
+  /* Rosewood / dusty rose accents. */
+  --gold: #54263d;
+  --gold-bright: #a86f7c;
+  --gold-deep: #a86f7c;
+
+  /* Shared surfaces and borders. */
+  --surface-muted: #ffffff;
+  --surface-container: #ffffff;
+  --border-soft: #e7dde1;
+  --outline-variant: #e7dde1;
+  --pearl: #f7f4f2;
+  --success: #587a65;
+  --warning: #b88745;
+  --error: #a94f55;
+  --error-container: #f1e5e7;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-ink: #29232a;
+  --color-line: var(--border-soft);
+  --color-surface-muted: var(--surface-muted);
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-mist: var(--brand-mist);
+  --color-brand-line: var(--brand-line);
+  --color-gold: var(--gold);
+  --color-gold-bright: var(--gold-bright);
+  --color-gold-deep: var(--gold-deep);
+  --color-pearl: var(--pearl);
+  --color-plum: #54263d;
+  --color-burgundy: #3b1c2b;
+  --color-espresso: #29232a;
+  --color-ivory: #f7f4f2;
+  --color-roselight: #f1e5e7;
+  --color-dusty: #d9a6a0;
+  --color-rosewood: #a86f7c;
+  --color-mauve: #b99aa5;
+  --color-success: #587a65;
+  --color-warning: #b88745;
+  --color-error: #a94f55;
+  --font-sans: var(--font-cairo);
+  --font-arabic: var(--font-cairo);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-cairo), Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  /* Safety net: never allow accidental horizontal scroll on small screens
+     (`clip` preserves position: sticky, unlike `hidden`). */
+  overflow-x: clip;
+}
+
+/* Every text element shares the brand typeface (latin + arabic in one). */
+span,
+strong,
+a,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+li,
+button,
+label,
+input,
+textarea,
+dd,
+dt {
+  font-family: "Cairo", var(--font-cairo), Arial, sans-serif;
+}
+
+/* --------------------------------------------------------------------------
+   Shared building blocks
+   -------------------------------------------------------------------------- */
+
+/* Skeleton shimmer for product grids */
+@keyframes vg-shimmer {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.vg-skeleton {
+  animation: vg-shimmer 1.6s ease-in-out infinite;
+  background: var(--brand-mist);
+}
+
+/* WhatsApp float: soft expanding rings */
+@keyframes vg-wa-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+.vg-wa-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: #25d366;
+  animation: vg-wa-ring 2.4s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+.vg-wa-ring-delay {
+  animation-delay: 1.2s;
+}
+
+/* Thin brand hairlines that separate sections. */
+.brand-hairline {
+  border-color: var(--brand-line);
+}
+
+/* Elegant underline used for links and nav states. */
+.us-underline {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+/* --------------------------------------------------------------------------
+   Homepage & site-chrome motion live in `@/styles/home.css`
+   (imported by the root layout) — this file keeps shared tokens only.
+   -------------------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------
+   Motion preferences (shared)
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .vg-wa-ring,
+  .vg-skeleton {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   RTL support
+   -------------------------------------------------------------------------- */
+
+[dir="rtl"] {
+  direction: rtl;
+  text-align: right;
+}
+
+[dir="rtl"] .space-x-2 > * + * {
+  margin-left: 0;
+  margin-right: 0.5rem;
+}
+
+[dir="rtl"] .space-x-4 > * + * {
+  margin-left: 0;
+  margin-right: 1rem;
+}
+
+[dir="rtl"] .ml-2 {
+  margin-left: 0;
+  margin-right: 0.5rem;
+}
+
+[dir="rtl"] .mr-2 {
+  margin-right: 0;
+  margin-left: 0.5rem;
+}
+
+[dir="rtl"] .ml-4 {
+  margin-left: 0;
+  margin-right: 1rem;
+}
+
+[dir="rtl"] .mr-4 {
+  margin-right: 0;
+  margin-left: 0.5rem;
+}

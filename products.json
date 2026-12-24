@@ -1,0 +1,240 @@
+{
+  "brand": "LOLO FASHION",
+  "generatedAt": "2026-12-24T02:51:09.239Z",
+  "sourceDirectory": "/images/products/Evening dresses/",
+  "category": {
+    "name": "Evening Dresses",
+    "slug": "evening-dresses",
+    "description": "Elegant evening dresses in a range of refined colors."
+  },
+  "products": [
+    {
+      "id": "evening-dress-baby-blue",
+      "name": "Baby Blue Evening Dress",
+      "slug": "evening-dress-baby-blue",
+      "category": "Evening Dresses",
+      "categorySlug": "evening-dresses",
+      "price": 2450,
+      "currency": "EGP",
+      "color": "Baby Blue",
+      "description": "Elegant baby blue evening dress.",
+      "mainImage": "/images/products/Evening dresses/babyblue.jpeg",
+      "gallery": [
+        "/images/products/Evening dresses/babyblue.jpeg"
+      ],
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "featured": true,
+      "newArrival": true,
+      "available": true
+    },
+    {
+      "id": "evening-dress-baby-pink",
+      "name": "Baby Pink Evening Dress",
+      "slug": "evening-dress-baby-pink",
+      "category": "Evening Dresses",
+      "categorySlug": "evening-dresses",
+      "price": 2950,
+      "currency": "EGP",
+      "color": "Baby Pink",
+      "description": "Elegant baby pink evening dress.",
+      "mainImage": "/images/products/Evening dresses/babypink.jpeg",
+      "gallery": [
+        "/images/products/Evening dresses/babypink.jpeg",
+        "/images/products/Evening dresses/babypink2.jpeg"
+      ],
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "featured": true,
+      "newArrival": true,
+      "available": true
+    },
+    {
+      "id": "evening-dress-brown",
+      "name": "Brown Evening Dress",
+      "slug": "evening-dress-brown",
+      "category": "Evening Dresses",
+      "categorySlug": "evening-dresses",
+      "price": 3550,
+      "currency": "EGP",
+      "color": "Brown",
+      "description": "Elegant brown evening dress.",
+      "mainImage": "/images/products/Evening dresses/brown.jpeg",
+      "gallery": [
+        "/images/products/Evening dresses/brown.jpeg"
+      ],
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "featured": true,
+      "newArrival": true,
+      "available": true
+    },
+    {
+      "id": "evening-dress-burgundy",
+      "name": "Burgundy Evening Dress",
+      "slug": "evening-dress-burgundy",
+      "category": "Evening Dresses",
+      "categorySlug": "evening-dresses",
+      "price": 3250,
+      "currency": "EGP",
+      "color": "Burgundy",
+      "description": "Elegant burgundy evening dress.",
+      "mainImage": "/images/products/Evening dresses/burgundy.jpeg",
+      "gallery": [
+        "/images/products/Evening dresses/burgundy.jpeg"
+      ],
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "featured": true,
+      "newArrival": true,
+      "available": true
+    },
+    {
+      "id": "evening-dress-lavender",
+      "name": "Lavender Evening Dress",
+      "slug": "evening-dress-lavender",
+      "category": "Evening Dresses",
+      "categorySlug": "evening-dresses",
+      "price": 3450,
+      "currency": "EGP",
+      "color": "Lavender",
+      "description": "Elegant lavender evening dress.",
+      "mainImage": "/images/products/Evening dresses/lavander.jpeg",
+      "gallery": [
+        "/images/products/Evening dresses/lavander.jpeg"
+      ],
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "featured": true,
+      "newArrival": true,
+      "available": true
+    },
+    {
+      "id": "evening-dress-mauve",
+      "name": "Mauve Evening Dress",
+      "slug": "evening-dress-mauve",
+      "category": "Evening Dresses",
+      "categorySlug": "evening-dresses",
+      "price": 2850,
+      "currency": "EGP",
+      "color": "Mauve",
+      "description": "Elegant mauve evening dress.",
+      "mainImage": "/images/products/Evening dresses/movve.jpeg",
+      "gallery": [
+        "/images/products/Evening dresses/movve.jpeg"
+      ],
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "featured": true,
+      "newArrival": true,
+      "available": true
+    },
+    {
+      "id": "evening-dress-navy-blue",
+      "name": "Navy Blue Evening Dress",
+      "slug": "evening-dress-navy-blue",
+      "category": "Evening Dresses",
+      "categorySlug": "evening-dresses",
+      "price": 2950,
+      "currency": "EGP",
+      "color": "Navy Blue",
+      "description": "Elegant navy blue evening dress.",
+      "mainImage": "/images/products/Evening dresses/navy.jpeg",
+      "gallery": [
+        "/images/products/Evening dresses/navy.jpeg"
+      ],
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "featured": true,
+      "newArrival": true,
+      "available": true
+    },
+    {
+      "id": "evening-dress-olive",
+      "name": "Olive Evening Dress",
+      "slug": "evening-dress-olive",
+      "category": "Evening Dresses",
+      "categorySlug": "evening-dresses",
+      "price": 2750,
+      "currency": "EGP",
+      "color": "Olive",
+      "description": "Elegant olive evening dress.",
+      "mainImage": "/images/products/Evening dresses/olive.jpeg",
+      "gallery": [
+        "/images/products/Evening dresses/olive.jpeg",
+        "/images/products/Evening dresses/olive2.jpeg"
+      ],
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "featured": true,
+      "newArrival": true,
+      "available": true
+    },
+    {
+      "id": "evening-dress-red",
+      "name": "Red Evening Dress",
+      "slug": "evening-dress-red",
+      "category": "Evening Dresses",
+      "categorySlug": "evening-dresses",
+      "price": 3450,
+      "currency": "EGP",
+      "color": "Red",
+      "description": "Elegant red evening dress.",
+      "mainImage": "/images/products/Evening dresses/red.jpeg",
+      "gallery": [
+        "/images/products/Evening dresses/red.jpeg"
+      ],
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "featured": true,
+      "newArrival": true,
+      "available": true
+    }
+  ],
+  "flaggedForReview": []
+}

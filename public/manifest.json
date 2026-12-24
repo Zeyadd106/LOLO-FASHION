@@ -1,0 +1,35 @@
+{
+  "name": "LOLO FASHION - Admin",
+  "short_name": "Lolo Admin",
+  "description": "Admin panel for LOLO FASHION e-commerce platform",
+  "start_url": "/admin/dashboard",
+  "display": "standalone",
+  "background_color": "#F7F4F2",
+  "theme_color": "#54263D",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["business", "shopping"],
+  "shortcuts": [
+    {
+      "name": "Dashboard",
+      "short_name": "Dashboard",
+      "description": "View admin dashboard",
+      "url": "/admin/dashboard",
+      "icons": [{ "src": "/favicon.ico", "sizes": "512x512" }]
+    },
+    {
+      "name": "Orders",
+      "short_name": "Orders",
+      "description": "View orders",
+      "url": "/admin/orders",
+      "icons": [{ "src": "/favicon.ico", "sizes": "512x512" }]
+    }
+  ]
+}
