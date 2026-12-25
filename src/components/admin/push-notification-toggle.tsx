@@ -6,7 +6,7 @@
 
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Bell, BellOff, Loader2 } from 'lucide-react'
 import { usePushNotification } from '@/hooks/use-push-notification'
 import { useTranslation } from '@/hooks/use-translation'
@@ -23,11 +23,7 @@ export function PushNotificationToggle() {
   const { t } = useTranslation()
 
   const [isLoading, setIsLoading] = useState(false)
-  const [isEnabled, setIsEnabled] = useState(false)
-
-  useEffect(() => {
-    setIsEnabled(!!subscription)
-  }, [subscription])
+  const isEnabled = !!subscription
 
   const handleToggle = async () => {
     setIsLoading(true)
@@ -35,16 +31,10 @@ export function PushNotificationToggle() {
     try {
       if (isEnabled) {
         // Disable notifications
-        const success = await unsubscribe()
-        if (success) {
-          setIsEnabled(false)
-        }
+        await unsubscribe()
       } else {
         // Enable notifications
-        const sub = await subscribe()
-        if (sub) {
-          setIsEnabled(true)
-        }
+        await subscribe()
       }
     } catch (error) {
       console.error('[Push] Toggle error:', error)
@@ -58,10 +48,7 @@ export function PushNotificationToggle() {
     try {
       const granted = await requestPermission()
       if (granted) {
-        const sub = await subscribe()
-        if (sub) {
-          setIsEnabled(true)
-        }
+        await subscribe()
       }
     } catch (error) {
       console.error('[Push] Permission request error:', error)

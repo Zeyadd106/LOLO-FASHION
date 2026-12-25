@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useLocale } from '@/hooks/use-locale'
 import { useTranslation } from '@/hooks/use-translation'
 import { useState, useEffect } from 'react'
+import { NotificationSettings } from '@/components/admin/notification-settings'
 
 export default function AdminSettingsPage() {
   const { locale, setLocale } = useLocale()
@@ -55,6 +56,15 @@ export default function AdminSettingsPage() {
             </CardHeader>
             <CardContent>
               <p className="text-gray-600">{t('admin.shippingSettingsDesc')}</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>{locale === 'ar' ? 'الإشعارات' : 'Notifications'}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <NotificationSettings />
             </CardContent>
           </Card>
         </div>

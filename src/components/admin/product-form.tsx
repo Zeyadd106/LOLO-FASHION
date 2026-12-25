@@ -116,7 +116,7 @@ interface ProductFormProps {
 export function ProductForm({ mode, productId, initialProduct, onSuccess }: ProductFormProps) {
   const { t, locale } = useTranslation()
   const isAr = locale === 'ar'
-  const productSchema = useMemo(() => buildProductSchema(t), [t, isAr])
+  const productSchema = useMemo(() => buildProductSchema(t), [t])
   const [isPending] = useTransition()
   const [categories, setCategories] = useState<CategoryOption[]>([])
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
@@ -284,7 +284,7 @@ export function ProductForm({ mode, productId, initialProduct, onSuccess }: Prod
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold">
             {mode === 'create' ? t('admin.createProduct') : t('admin.editProduct')}
@@ -441,7 +441,7 @@ export function ProductForm({ mode, productId, initialProduct, onSuccess }: Prod
               return (
                 <div
                   key={field.id}
-                  className="flex items-center gap-3 p-3 bg-white rounded-lg border border-[#29232A]/10"
+                  className="flex flex-wrap items-center gap-3 p-3 bg-white rounded-lg border border-[#29232A]/10"
                 >
                   <div className="relative w-24 h-24 rounded-lg overflow-hidden flex-shrink-0 bg-[#F8EFF0]">
                     {field.url ? (
@@ -464,8 +464,8 @@ export function ProductForm({ mode, productId, initialProduct, onSuccess }: Prod
                     )}
                   </div>
 
-                  <div className="flex-1 space-y-1">
-                    <div className="grid grid-cols-2 gap-2">
+                  <div className="flex-1 min-w-48 space-y-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <Input
                         {...register(`images.${index}.url`)}
                         placeholder={t('admin.galleryImageUrl')}
@@ -477,7 +477,7 @@ export function ProductForm({ mode, productId, initialProduct, onSuccess }: Prod
                         className="text-xs bg-[#54263D]/5 border-[#29232A]/20 p-2"
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <Input
                         {...register(`images.${index}.thumbUrl`)}
                         placeholder={t('admin.thumbImageUrl')}

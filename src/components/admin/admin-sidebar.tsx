@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import type { Locale } from '@/lib/i18n'
+import { NotificationBell } from '@/components/admin/notification-bell'
 
 interface AdminSidebarProps {
   currentAdmin: { name: string; email: string }
@@ -64,13 +65,16 @@ export function AdminSidebar({ currentAdmin, locale, setLocale, t }: AdminSideba
         lg:translate-x-0 rtl:lg:translate-x-0
       `}
       >
-        <div className="mb-8">
-          <Link href="/" aria-label={`${t('common.brandName')} - ${t('common.home')}`} className="inline-block">
-            <span className="text-lg font-bold tracking-[0.25em] text-white">
-              LOLO<span className="text-[#D9A6A0]">FASHION</span>
-            </span>
-          </Link>
-          <p className="text-sm text-white/50 mt-2">{t('admin.adminPanel')}</p>
+        <div className="mb-8 flex items-start justify-between gap-2">
+          <div>
+            <Link href="/" aria-label={`${t('common.brandName')} - ${t('common.home')}`} className="inline-block">
+              <span className="text-lg font-bold tracking-[0.25em] text-white">
+                LOLO<span className="text-[#D9A6A0]">FASHION</span>
+              </span>
+            </Link>
+            <p className="text-sm text-white/50 mt-2">{t('admin.adminPanel')}</p>
+          </div>
+          <NotificationBell />
         </div>
 
         <nav className="space-y-2 flex-1">

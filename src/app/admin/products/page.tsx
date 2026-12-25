@@ -91,7 +91,7 @@ export default function AdminProductsPage() {
       <AdminSidebar currentAdmin={currentAdmin} locale={locale} setLocale={setLocale} t={t} />
 
       <main className="flex-1 lg:ms-64 p-4 md:p-8">
-        <div className="mb-8 flex items-center justify-between">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl md:text-3xl font-bold">{t('admin.products')}</h1>
             <p className="text-gray-600">{t('admin.manageProducts')}</p>

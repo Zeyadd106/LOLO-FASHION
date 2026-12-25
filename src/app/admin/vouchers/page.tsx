@@ -211,7 +211,7 @@ export default function AdminVouchersPage() {
       <AdminSidebar currentAdmin={currentAdmin} locale={locale} setLocale={setLocale} t={t} />
 
       <main className="flex-1 lg:ms-64 p-4 md:p-8">
-        <div className="mb-8 flex items-center justify-between">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl md:text-3xl font-bold">{t('admin.vouchersTitle')}</h1>
             <p className="text-gray-600">{t('admin.manageVouchers')}</p>
@@ -400,7 +400,7 @@ export default function AdminVouchersPage() {
                 {vouchers.map((voucher) => (
                   <div
                     key={voucher.id}
-                    className="flex items-center justify-between gap-3 p-4 border border-gray-200 rounded-lg hover:bg-roselight"
+                    className="flex flex-wrap items-center justify-between gap-3 p-4 border border-gray-200 rounded-lg hover:bg-roselight"
                   >
                     <div className="min-w-0">
                       <h3 className="font-bold tracking-wide" dir="ltr">{voucher.code}</h3>
@@ -410,7 +410,7 @@ export default function AdminVouchersPage() {
                           ` · ${t('admin.minOrderPrefix')} EGP ${voucher.minSubtotal.toLocaleString()}`}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <button
                         type="button"
                         onClick={() => toggleActive(voucher)}

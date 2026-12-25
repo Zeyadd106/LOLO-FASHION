@@ -175,7 +175,7 @@ export default function AdminCategoriesPage() {
       <AdminSidebar currentAdmin={currentAdmin} locale={locale} setLocale={setLocale} t={t} />
 
       <main className="flex-1 lg:ms-64 p-4 md:p-8">
-        <div className="mb-8 flex items-center justify-between">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl md:text-3xl font-bold">{t('admin.categories')}</h1>
             <p className="text-gray-600">{t('admin.manageCategories')}</p>
@@ -296,7 +296,7 @@ export default function AdminCategoriesPage() {
                 {categories.map((category) => (
                   <div
                     key={category.id}
-                    className="flex items-center justify-between gap-3 p-4 border border-gray-200 rounded-lg hover:bg-roselight"
+                    className="flex flex-wrap items-center justify-between gap-3 p-4 border border-gray-200 rounded-lg hover:bg-roselight"
                   >
                     <div className="min-w-0">
                       <h3 className="font-semibold truncate">{category.name}</h3>
@@ -305,7 +305,7 @@ export default function AdminCategoriesPage() {
                         <p className="text-sm text-gray-500 mt-1">{category.description}</p>
                       )}
                     </div>
-                    <div className="text-end shrink-0 flex items-center gap-2">
+                    <div className="text-end shrink-0 flex flex-wrap items-center justify-end gap-2">
                       <p className="text-sm text-gray-600">
                         {category._count.products} {t('admin.productsCount')}
                       </p>

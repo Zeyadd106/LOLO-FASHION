@@ -1,10 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Cairo } from "next/font/google";
 import "./globals.css";
 import "@/styles/home.css";
 import { LocaleProvider } from "@/hooks/use-locale";
 import { logEnvValidation } from "@/lib/env-validation";
 import { WhatsAppFloat } from "@/components/WhatsAppFloat";
+import { BrandIntro } from "@/components/brand-intro";
 
 // Single brand font (Cairo, latin + arabic) — same approach as Van-Graph.
 const cairo = Cairo({
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
   icons: {
     icon: "/favicon.ico",
     shortcut: "/favicon.ico",
-    apple: "/favicon.ico",
+    apple: "/icons/apple-touch-icon.png",
   },
   manifest: "/manifest.json",
   openGraph: {
@@ -30,6 +31,10 @@ export const metadata: Metadata = {
       "A premium women's fashion destination featuring elegant dresses and timeless styles.",
     images: ["/favicon.ico"],
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#54263D",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -49,6 +54,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         <LocaleProvider>
           {children}
+          <BrandIntro />
           <WhatsAppFloat />
         </LocaleProvider>
       </body>

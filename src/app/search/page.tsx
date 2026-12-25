@@ -247,7 +247,7 @@ export default function SearchPage() {
                   >
                     {results.length}{' '}
                     {results.length === 1 ? t('collection.piece') : t('collection.pieces')}{' '}
-                    {t('common.search').toLowerCase()} "{query}"
+                    {t('common.search').toLowerCase()} &quot;{query}&quot;
                   </motion.p>
                   <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 lg:gap-6">
                     {results.map((product, index) => (

@@ -11,7 +11,7 @@ import { useLocale } from '@/hooks/use-locale'
 import { useTranslation } from '@/hooks/use-translation'
 import { useCart } from '@/hooks/use-cart'
 import { useWishlist } from '@/hooks/use-wishlist'
-import { Heart, ShoppingBag, Trash2, ArrowRight, Sparkles, Package } from 'lucide-react'
+import { Heart, ShoppingBag, Trash2, ArrowRight, Package } from 'lucide-react'
 import type { Product } from '@/types'
 
 export default function WishlistPage() {

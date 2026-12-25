@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { Resend } from 'resend'
 import { checkoutSchema } from '@/lib/validations'
 import { ZodError } from 'zod'
 import { rateLimitMiddleware } from '@/lib/rate-limit'
@@ -15,7 +16,6 @@ function getResendClient() {
     return null
   }
   try {
-    const { Resend } = require('resend')
     return new Resend(apiKey)
   } catch (e) {
     console.warn('[Resend] Failed to initialize Resend client:', e)
@@ -251,6 +251,28 @@ export async function POST(request: Request) {
       console.error('[Push] Failed to send push notification:', pushError)
     })
 
+    // --- Step D2: Persist in-dashboard notification record ---
+    // orderId is @unique so retries/duplicates can never create two records.
+    prisma.notification.create({
+      data: {
+        type: 'NEW_ORDER',
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        title: 'طلب جديد',
+        body: `طلب جديد رقم ${order.orderNumber} من ${order.customerName} بقيمة ${formatPrice(order.total)}`,
+        data: JSON.stringify({
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          customerName: order.customerName,
+          total: order.total,
+          paymentMethod: order.paymentMethod,
+          depositStatus: order.depositStatus,
+        }),
+      },
+    }).catch((notificationError) => {
+      console.error('[Notification] Failed to persist notification record:', notificationError)
+    })
+
     // --- Step E: Response ---
     const responseHeaders: Record<string, string> = rateLimitResult?.headers ? Object.fromEntries(
       Object.entries(rateLimitResult.headers).map(([k, v]) => [k, String(v)])
@@ -358,7 +380,33 @@ async function sendOrderConfirmationEmail(order: {
   }
 }
 
-function generateOrderEmailHtml({ orderNumber, customerName, items, subtotal, discountAmount, total, city, createdAt, trackingUrl, paymentMethod, transactionRef, deliveryMethod, expressFee, depositAmount }: any) {
+interface OrderEmailItem {
+  productName: string
+  size: string
+  color: string
+  customNotes?: string | null
+  quantity: number
+  totalPrice: number
+}
+
+interface OrderEmailData {
+  orderNumber: string
+  customerName: string
+  items: OrderEmailItem[]
+  subtotal: number
+  discountAmount: number
+  total: number
+  city: string
+  createdAt: Date
+  trackingUrl: string
+  paymentMethod: string
+  transactionRef: string | null
+  deliveryMethod: string
+  expressFee: number
+  depositAmount: number
+}
+
+function generateOrderEmailHtml({ orderNumber, customerName, items, subtotal, discountAmount, total, city, createdAt, trackingUrl, paymentMethod, transactionRef, deliveryMethod, expressFee, depositAmount }: OrderEmailData) {
   const formatPrice = (price: number) => new Intl.NumberFormat('en-EG', {
     style: 'currency', currency: 'EGP', minimumFractionDigits: 0, maximumFractionDigits: 0
   }).format(price)
@@ -456,7 +504,7 @@ function generateOrderEmailHtml({ orderNumber, customerName, items, subtotal, di
                 </tr>
               </thead>
               <tbody>
-                ${items.map((item: any) => `
+                ${items.map((item: OrderEmailItem) => `
                 <tr style="border-bottom:1px solid #E7DDE1;">
                   <td style="padding:16px;vertical-align:top;">
                     <p style="margin:0 0 4px;font-size:15px;font-weight:600;color:#29232A;">${item.productName}</p>
@@ -561,10 +609,13 @@ function generateOrderEmailHtml({ orderNumber, customerName, items, subtotal, di
  * Send push notification to all subscribed admins for new order
  */
 async function sendNewOrderPushNotification(order: {
+  id: string
   orderNumber: string
   customerName: string
   total: number
   city: string
+  paymentMethod?: string | null
+  depositStatus?: string | null
   items: { productName: string; quantity: number }[]
 }) {
   try {
@@ -579,15 +630,16 @@ async function sendNewOrderPushNotification(order: {
       return
     }
 
-    // Format notification payload
+    // Format notification payload (Arabic-first — admin default locale is ar)
     const payload = {
-      title: '🛍️ New Order Received!',
-      body: `Order #${order.orderNumber} from ${order.customerName} in ${order.city} - ${formatPrice(order.total)}`,
-      icon: '/favicon.ico',
-      badge: '/favicon.ico',
+      title: 'طلب جديد!',
+      body: `لديك طلب جديد رقم ${order.orderNumber} من ${order.customerName} بقيمة ${formatPrice(order.total)}`,
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
       tag: `order-${order.orderNumber}`,
-      url: `/admin/orders/${order.orderNumber}`,
+      url: `/admin/orders/${order.id}`,
       data: {
+        orderId: order.id,
         orderNumber: order.orderNumber,
         customerName: order.customerName,
         total: order.total,

@@ -32,14 +32,20 @@ export function SizeGuideModal({ open, onClose, onSelect, availableSizes, isAr }
   const [fieldError, setFieldError] = useState('')
   const weightRef = useRef<HTMLInputElement>(null)
 
-  // Keep entered values while the guide is open; reset result on close.
-  useEffect(() => {
+  // Keep entered values while the guide is open; reset result on open.
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
     if (open) {
       setResult(null)
       setFieldError('')
-      const timer = setTimeout(() => weightRef.current?.focus(), 250)
-      return () => clearTimeout(timer)
     }
+  }
+
+  useEffect(() => {
+    if (!open) return
+    const timer = setTimeout(() => weightRef.current?.focus(), 250)
+    return () => clearTimeout(timer)
   }, [open])
 
   useEffect(() => {

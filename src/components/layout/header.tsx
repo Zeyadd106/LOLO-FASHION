@@ -174,7 +174,7 @@ export function Header({ locale, setLocale, cartCount, wishlistCount, t }: Heade
             </div>
 
             {/* Desktop actions */}
-            <div className="ml-auto hidden flex-1 items-center justify-end gap-1 sm:flex lg:gap-2">
+            <div className="ms-auto hidden flex-1 items-center justify-end gap-1 sm:flex lg:gap-2">
               <button
                 type="button"
                 onClick={() => setLocale(locale === 'en' ? 'ar' : 'en')}
@@ -224,16 +224,8 @@ export function Header({ locale, setLocale, cartCount, wishlistCount, t }: Heade
               </Link>
             </div>
 
-            {/* Mobile actions */}
-            <div className="ml-auto flex flex-1 items-center justify-end gap-1 sm:hidden">
-              <button
-                type="button"
-                onClick={() => setLocale(locale === 'en' ? 'ar' : 'en')}
-                className="rounded-full p-2 text-sm font-bold text-brand transition-colors hover:bg-brand-mist"
-                aria-label={locale === 'en' ? 'Switch to Arabic' : 'التبديل إلى الإنجليزية'}
-              >
-                <Globe className="h-5 w-5" aria-hidden />
-              </button>
+            {/* Mobile actions — language switch lives in the drawer to keep tap targets roomy */}
+            <div className="ms-auto flex flex-1 items-center justify-end gap-1 sm:hidden">
               <Link
                 href="/wishlist"
                 aria-label={t('nav.wishlist')}
@@ -314,6 +306,15 @@ export function Header({ locale, setLocale, cartCount, wishlistCount, t }: Heade
                     <Search className="h-4 w-4" aria-hidden />
                     {t('common.search')}
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => setLocale(locale === 'en' ? 'ar' : 'en')}
+                    className="flex flex-1 items-center justify-center gap-2 rounded-full border-2 border-brand px-4 py-3 text-sm font-bold text-brand transition-colors hover:bg-brand-mist"
+                    aria-label={locale === 'en' ? 'Switch to Arabic' : 'التبديل إلى الإنجليزية'}
+                  >
+                    <Globe className="h-4 w-4" aria-hidden />
+                    {locale === 'en' ? 'العربية' : 'English'}
+                  </button>
                 </div>
               </nav>
             </motion.div>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import {
@@ -135,46 +135,6 @@ function Reveal({
   )
 }
 
-/* Animated counter that runs once when scrolled into view */
-function CountUp({ to, suffix = '' }: { to: number; suffix?: string }) {
-  const ref = useRef<HTMLSpanElement>(null)
-  const [value, setValue] = useState(0)
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    let raf = 0
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries[0].isIntersecting) return
-        observer.disconnect()
-        const start = performance.now()
-        const duration = 1400
-        const tick = (now: number) => {
-          const progress = Math.min(1, (now - start) / duration)
-          const eased = 1 - Math.pow(1 - progress, 3)
-          setValue(Math.round(eased * to))
-          if (progress < 1) raf = requestAnimationFrame(tick)
-        }
-        raf = requestAnimationFrame(tick)
-      },
-      { threshold: 0.4 }
-    )
-    observer.observe(el)
-    return () => {
-      observer.disconnect()
-      cancelAnimationFrame(raf)
-    }
-  }, [to])
-
-  return (
-    <span ref={ref}>
-      {value.toLocaleString()}
-      {suffix}
-    </span>
-  )
-}
-
 const headlineContainer: Variants = {
   hidden: {},
   show: { transition: { staggerChildren: 0.09, delayChildren: 0.15 } },
@@ -230,7 +190,7 @@ export default function HomePage() {
   const reduceMotion = useReducedMotion()
 
   const [products, setProducts] = useState<Product[]>([])
-  const [loading, setLoading] = useState(true)
+  const [, setLoading] = useState(true)
 
   const { scrollY, scrollYProgress } = useScroll()
   const heroY = useTransform(scrollY, [0, 700], [0, reduceMotion ? 0 : 130])

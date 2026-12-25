@@ -4,7 +4,7 @@
  * Handles service worker registration and push subscription.
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 
 export interface PushSubscription {
   endpoint: string
@@ -14,27 +14,27 @@ export interface PushSubscription {
   }
 }
 
+const subscribeToNothing = () => () => {}
+
+const subscribeToWindowFocus = (onStoreChange: () => void) => {
+  window.addEventListener('focus', onStoreChange)
+  return () => window.removeEventListener('focus', onStoreChange)
+}
+
 export function usePushNotification() {
+  const isSupported = useSyncExternalStore(
+    subscribeToNothing,
+    () => 'serviceWorker' in navigator && 'PushManager' in window,
+    () => false
+  )
+  const permission = useSyncExternalStore<NotificationPermission>(
+    subscribeToWindowFocus,
+    () => Notification.permission,
+    () => 'default'
+  )
   const [subscription, setSubscription] = useState<PushSubscription | null>(null)
-  const [permission, setPermission] = useState<NotificationPermission>('default')
-  const [isSupported, setIsSupported] = useState(false)
-
-  useEffect(() => {
-    // Check if push notifications are supported
-    const supported = 'serviceWorker' in navigator && 'PushManager' in window
-    setIsSupported(supported)
-
-    if (!supported) {
-      console.warn('[Push] Push notifications not supported')
-      return
-    }
-
-    // Check current permission
-    setPermission(Notification.permission)
-
-    // Register service worker
-    registerServiceWorker()
-  }, [])
+  // Bumped after permission requests so getSnapshot re-reads Notification.permission
+  const [, setPermissionRefresh] = useState(0)
 
   const registerServiceWorker = async () => {
     try {
@@ -54,6 +54,19 @@ export function usePushNotification() {
     }
   }
 
+  useEffect(() => {
+    if (!isSupported) {
+      console.warn('[Push] Push notifications not supported')
+      return
+    }
+
+    // Register service worker and sync subscription state.
+    // setSubscription runs after `await` inside the async callback — this
+    // effect subscribes to the external service-worker/push system.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    registerServiceWorker()
+  }, [isSupported])
+
   const requestPermission = async (): Promise<boolean> => {
     if (!isSupported) {
       console.warn('[Push] Push notifications not supported')
@@ -62,7 +75,7 @@ export function usePushNotification() {
 
     try {
       const result = await Notification.requestPermission()
-      setPermission(result)
+      setPermissionRefresh((v) => v + 1)
       return result === 'granted'
     } catch (error) {
       console.error('[Push] Permission request failed:', error)

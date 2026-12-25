@@ -152,12 +152,12 @@ export default function AdminDashboardPage() {
                   return (
                     <div
                       key={order.id}
-                      className={`flex items-center justify-between gap-3 p-4 border rounded-lg hover:bg-roselight ${
+                      className={`flex flex-wrap items-center justify-between gap-3 p-4 border rounded-lg hover:bg-roselight ${
                         isNew ? 'border-yellow-300 bg-yellow-50' : 'border-gray-200'
                       }`}
                     >
                       <div className="flex-1 min-w-0">
-                      <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+                      <div className="flex shrink-0 flex-wrap items-center gap-2 sm:gap-4">
                           <div className="min-w-0">
                             <p className="font-semibold truncate" dir="ltr">
                               {order.orderNumber}

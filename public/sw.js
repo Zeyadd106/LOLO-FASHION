@@ -82,25 +82,23 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body: data.body,
-    icon: data.icon,
-    badge: data.badge,
+    icon: data.icon || '/icons/icon-192.png',
+    badge: data.badge || '/icons/icon-192.png',
     tag: data.tag,
     data: {
       url: data.url,
+      ...data.data,
     },
     requireInteraction: true,
-    actions: [
-      {
-        action: 'view',
-        title: 'View Order',
-        icon: '/favicon.ico',
-      },
-      {
-        action: 'close',
-        title: 'Close',
-        icon: '/favicon.ico',
-      },
-    ],
+    actions: Array.isArray(data.actions) && data.actions.length > 0
+      ? data.actions
+      : [
+          {
+            action: 'view',
+            title: data.viewActionTitle || 'View',
+            icon: '/icons/icon-192.png',
+          },
+        ],
   }
 
   event.waitUntil(
@@ -108,28 +106,33 @@ self.addEventListener('push', (event) => {
   )
 })
 
-// Notification click event
+// Notification click event — body click and 'view' action both open the order.
 self.addEventListener('notificationclick', (event) => {
-  console.log('[SW] Notification click event')
+  console.log('[SW] Notification click event, action:', event.action)
 
   event.notification.close()
 
-  if (event.action === 'view') {
-    event.waitUntil(
-      clients.matchAll({ type: 'window' }).then((clientList) => {
-        // Check if a client is already open
-        for (const client of clientList) {
-          if (client.url === event.notification.data.url && 'focus' in client) {
-            return client.focus()
-          }
+  // 'close'/'dismiss' actions do nothing further.
+  if (event.action === 'close' || event.action === 'dismiss') return
+
+  const targetUrl = event.notification.data?.url || '/admin/dashboard'
+
+  event.waitUntil(
+    clients.matchAll({ type: 'window' }).then((clientList) => {
+      // Focus an existing admin window if one is open.
+      for (const client of clientList) {
+        if (client.url.includes('/admin') && 'focus' in client) {
+          return client.focus().then((c) =>
+            c && c.navigate ? c.navigate(targetUrl) : c
+          )
         }
-        // If no client is open, open a new one
-        if (clients.openWindow) {
-          return clients.openWindow(event.notification.data.url)
-        }
-      })
-    )
-  }
+      }
+      // Otherwise open a new window at the target URL.
+      if (clients.openWindow) {
+        return clients.openWindow(targetUrl)
+      }
+    })
+  )
 })
 
 // Background sync (optional - for offline order submission)

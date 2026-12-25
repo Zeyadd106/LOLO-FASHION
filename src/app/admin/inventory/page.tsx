@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { useLocale } from '@/hooks/use-locale'
 import { useTranslation } from '@/hooks/use-translation'
 import { useState, useEffect } from 'react'
-import { AlertTriangle, Save, X, Loader2, Edit2, Filter, Package, PackageX } from 'lucide-react'
+import { AlertTriangle, Save, X, Loader2, Edit2, Package, PackageX } from 'lucide-react'
 
 interface InventoryItem {
   id: string
@@ -210,12 +210,12 @@ export default function AdminInventoryPage() {
       <AdminSidebar currentAdmin={currentAdmin} locale={locale} setLocale={setLocale} t={t} />
 
       <main className="flex-1 lg:ms-64 p-4 md:p-8">
-        <div className="mb-6 flex items-center justify-between">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl md:text-3xl font-bold">{t('admin.inventory')}</h1>
             <p className="text-gray-600">{t('admin.manageInventory')}</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant={filterMode === 'in-stock' ? 'default' : 'outline'}
               onClick={() => setFilterMode('in-stock')}
@@ -253,8 +253,8 @@ export default function AdminInventoryPage() {
             <CardContent>
               <div className="space-y-2">
                 {lowStockItems.slice(0, 5).map((item) => (
-                  <div key={item.id} className="flex justify-between items-center text-sm">
-                    <span>{item.productName} - {item.size} / {item.color}</span>
+                  <div key={item.id} className="flex flex-wrap justify-between items-center gap-x-4 gap-y-1 text-sm">
+                    <span className="min-w-0">{item.productName} - {item.size} / {item.color}</span>
                     <Badge variant="warning">{item.stock} {t('admin.left')}</Badge>
                   </div>
                 ))}
@@ -308,7 +308,7 @@ export default function AdminInventoryPage() {
                   return (
                     <div
                       key={item.id}
-                      className={`flex items-center justify-between p-4 border rounded-lg transition-colors ${
+                      className={`flex flex-wrap items-center justify-between gap-3 p-4 border rounded-lg transition-colors ${
                         isOutOfStock
                           ? 'border-red-200 bg-red-50'
                           : isLowStock
