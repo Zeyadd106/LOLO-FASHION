@@ -17,6 +17,7 @@ import type { Product } from '@/types'
 export default function WishlistPage() {
   const { locale, setLocale } = useLocale()
   const { t } = useTranslation()
+  const isAr = locale === 'ar'
   const {
     wishlist,
     removeFromWishlist,
@@ -140,7 +141,7 @@ export default function WishlistPage() {
                       className="border-2 border-red-200 bg-white text-red-600 transition-all duration-300 hover:border-red-600 hover:bg-red-50 hover:text-red-600 hover:shadow-lg hover:shadow-red-200/50"
                     >
                       <Trash2 className="h-4 w-4" />
-                      Clear All
+                      {isAr ? 'مسح الكل' : 'Clear All'}
                     </Button>
                   </motion.div>
                 )}
@@ -201,7 +202,9 @@ export default function WishlistPage() {
                       transition={{ delay: 0.3 }}
                       className="mx-auto mt-3 max-w-md text-sm text-ink/60"
                     >
-                      Save items you love by clicking the heart icon on any product.
+                      {isAr
+                        ? 'احفظي القطع اللي بتحبيها بالضغط على أيقونة القلب في أي منتج.'
+                        : 'Save items you love by clicking the heart icon on any product.'}
                     </motion.p>
                     <motion.div
                       initial={{ opacity: 0, y: 10 }}
@@ -323,6 +326,7 @@ function WishlistItem({
 
   const displayPrice = product.salePrice ?? product.price
   const isOnSale = Boolean(product.salePrice)
+  const isAr = locale === 'ar'
 
   return (
     <motion.article
@@ -357,7 +361,7 @@ function WishlistItem({
             </motion.div>
           ) : (
             <div className="flex h-full w-full items-center justify-center text-sm text-ink/40">
-              No image
+              {isAr ? 'لا توجد صورة' : 'No image'}
             </div>
           )}
           {product.newArrival && (
@@ -365,9 +369,9 @@ function WishlistItem({
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: index * 0.1 + 0.2 }}
-              className="pointer-events-none absolute top-3 left-3 rounded-full bg-gradient-to-r from-brand to-rosewood px-3 py-1 text-xs font-bold text-white shadow-lg shadow-rosewood/30"
+              className="pointer-events-none absolute top-3 start-3 rounded-full bg-gradient-to-r from-brand to-rosewood px-3 py-1 text-xs font-bold text-white shadow-lg shadow-rosewood/30"
             >
-              NEW
+              {isAr ? 'جديد' : 'NEW'}
             </motion.div>
           )}
         </div>
@@ -384,7 +388,7 @@ function WishlistItem({
               <Package className="h-3 w-3" />
               {product.category.name}
             </p>
-            <p className="mt-2 text-sm font-bold text-ink">
+            <p className="mt-2 text-sm font-bold text-ink" dir="ltr">
               {new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', {
                 style: 'currency',
                 currency: 'EGP',
@@ -395,7 +399,7 @@ function WishlistItem({
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ delay: index * 0.1 + 0.2 }}
-                  className="ml-2 text-xs font-normal text-ink/50 line-through"
+                  className="ms-2 text-xs font-normal text-ink/50 line-through"
                 >
                   {new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', {
                     style: 'currency',
@@ -435,7 +439,7 @@ function WishlistItem({
             className="text-ink/60 transition-all duration-300 hover:bg-red-50 hover:text-red-600"
           >
             <Trash2 className="h-4 w-4" />
-            Remove
+            {isAr ? 'إزالة' : 'Remove'}
           </Button>
         </motion.div>
       </motion.div>

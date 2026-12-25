@@ -98,10 +98,10 @@ export function CollectionProductCard({
           <p className="mt-0.5 text-xs uppercase tracking-wider text-ink/50">
             {product.category.name}
           </p>
-          <p className="mt-1 text-sm font-bold text-brand">
+          <p className="mt-1 text-sm font-bold text-brand" dir="ltr">
             {format(product.salePrice ?? product.price)}
             {product.salePrice !== null && product.salePrice !== product.price && (
-              <span className="ml-2 text-xs font-normal text-ink/50 line-through">
+              <span className="ms-2 text-xs font-normal text-ink/50 line-through">
                 {format(product.price)}
               </span>
             )}

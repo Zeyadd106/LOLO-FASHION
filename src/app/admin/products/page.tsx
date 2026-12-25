@@ -139,7 +139,7 @@ export default function AdminProductsPage() {
                           }
                           return (
                             <div className="w-full h-full flex items-center justify-center text-gray-400 text-xs">
-                              No image
+                              {t('admin.noImage')}
                             </div>
                           )
                         })()}
@@ -156,7 +156,7 @@ export default function AdminProductsPage() {
                       </div>
                     </div>
                     <div className="flex items-center justify-between gap-3 sm:justify-end">
-                    <div className="text-start sm:text-end">
+                    <div className="text-start sm:text-end" dir="ltr">
                       <p className="font-semibold">
                         {product.salePrice ? (
                           <>
@@ -169,8 +169,10 @@ export default function AdminProductsPage() {
                           `EGP ${product.price.toLocaleString()}`
                         )}
                       </p>
+                    </div>
+                    <div className="text-start sm:text-end">
                       <p className="text-sm text-gray-600">
-                        {product.variants.length} variants
+                        {product.variants.length} {t('admin.variantsCount')}
                       </p>
                     </div>
                     <div className="flex gap-2">

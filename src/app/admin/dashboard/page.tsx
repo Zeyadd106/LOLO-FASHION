@@ -57,6 +57,12 @@ export default function AdminDashboardPage() {
     { title: t('admin.shipped'), value: stats?.shippedOrders ?? '…', icon: Truck, color: 'bg-[#B99AA5]' },
   ]
 
+  const statusLabel = (status: string): string => {
+    const key = `order.status${status.charAt(0) + status.slice(1).toLowerCase()}`
+    const label = t(key)
+    return label === key ? status : label
+  }
+
   const statusColors: Record<string, string> = {
     NEW: 'bg-yellow-100 text-yellow-800',
     CONFIRMED: 'bg-green-100 text-green-800',
@@ -119,7 +125,7 @@ export default function AdminDashboardPage() {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-sm text-gray-600 mb-1">{stat.title}</p>
-                      <p className="text-2xl font-bold">{stat.value}</p>
+                      <p className="text-2xl font-bold" dir="ltr">{stat.value}</p>
                     </div>
                     <div className={`${stat.color} p-3 rounded-lg`}>
                       <Icon className="h-6 w-6 text-white" />
@@ -153,7 +159,7 @@ export default function AdminDashboardPage() {
                       <div className="flex-1 min-w-0">
                       <div className="flex shrink-0 items-center gap-2 sm:gap-4">
                           <div className="min-w-0">
-                            <p className="font-semibold truncate">
+                            <p className="font-semibold truncate" dir="ltr">
                               {order.orderNumber}
                               {isNew && (
                                 <span className="ms-2 rounded-full bg-yellow-400 px-2 py-0.5 text-[10px] font-bold text-black">
@@ -163,8 +169,8 @@ export default function AdminDashboardPage() {
                             </p>
                             <p className="text-sm text-gray-600">{order.customerName}</p>
                           </div>
-                          <div className="text-sm text-gray-600">
-                            <p>{order.items.length} items</p>
+                          <div className="text-sm text-gray-600" dir="ltr">
+                            <p>{order.items.length} {t('admin.itemsCount')}</p>
                             <p>EGP {order.total.toLocaleString()}</p>
                           </div>
                         </div>
@@ -173,10 +179,10 @@ export default function AdminDashboardPage() {
                         <span
                           className={`px-3 py-1 rounded-full text-xs font-medium ${statusColors[order.status]}`}
                         >
-                          {order.status}
+                          {statusLabel(order.status)}
                         </span>
-                        <span className="text-sm text-gray-500 hidden sm:block">
-                          {new Date(order.createdAt).toLocaleDateString()}
+                        <span className="text-sm text-gray-500 hidden sm:block" dir="ltr">
+                          {new Date(order.createdAt).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-EG')}
                         </span>
                       </div>
                     </div>

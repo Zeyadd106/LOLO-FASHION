@@ -22,6 +22,13 @@ interface Order {
   notes: string | null
   paymentMethod: string
   status: string
+  deliveryMethod?: string
+  expressFee?: number
+  depositAmount?: number
+  depositStatus?: string
+  transactionRef?: string | null
+  hasScreenshot?: boolean
+  depositReviewedAt?: string | null
   subtotal: number
   voucherCode: string | null
   discountAmount: number
@@ -32,6 +39,8 @@ interface Order {
     productName: string
     size: string
     color: string
+    customNotes?: string | null
+    deliveryMethod?: string
     quantity: number
     unitPrice: number
     totalPrice: number
@@ -105,6 +114,22 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
     }
   }
 
+  const handleDepositReview = async (decision: 'APPROVED' | 'REJECTED') => {
+    try {
+      const response = await fetch(`/api/admin/orders/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ depositStatus: decision }),
+      })
+      if (response.ok) {
+        const updatedOrder = await response.json()
+        setOrder(updatedOrder)
+      }
+    } catch (error) {
+      console.error('Error reviewing deposit:', error)
+    }
+  }
+
   const statusColors: Record<string, string> = {
     NEW: 'bg-yellow-100 text-yellow-800',
     CONFIRMED: 'bg-green-100 text-green-800',
@@ -113,6 +138,29 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
     DELIVERED: 'bg-green-100 text-green-800',
     CANCELLED: 'bg-red-100 text-red-800',
   }
+
+  const depositColors: Record<string, string> = {
+    PENDING: 'bg-amber-100 text-amber-800',
+    APPROVED: 'bg-green-100 text-green-800',
+    REJECTED: 'bg-red-100 text-red-800',
+  }
+
+  const statusLabel = (status: string): string =>
+    statusOptions.find((o) => o.value === status)?.label ?? status
+
+  const depositStatusLabel = (status: string): string =>
+    status === 'APPROVED'
+      ? t('admin.depositApprovedBadge')
+      : status === 'REJECTED'
+        ? t('admin.depositRejectedBadge')
+        : t('admin.depositPending')
+
+  const paymentMethodLabel = (method: string) =>
+    method === 'VODAFONE_CASH'
+      ? 'Vodafone Cash'
+      : method === 'INSTAPAY'
+        ? 'InstaPay'
+        : method
 
   const statusOptions = [
     { value: 'NEW', label: t('order.statusNew') },
@@ -153,10 +201,10 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
         <div className="mb-8 flex items-center justify-between">
           <div>
             <Link href="/admin/orders" className="text-sm text-gray-600 hover:text-[#54263D] mb-2 block">
-              ← {t('admin.backToOrders')}
+              <span className="inline-block rtl:-scale-x-100">←</span> {t('admin.backToOrders')}
             </Link>
-            <h1 className="text-2xl md:text-3xl font-bold">{order.orderNumber}</h1>
-            <p className="text-gray-600">{new Date(order.createdAt).toLocaleString()}</p>
+            <h1 className="text-2xl md:text-3xl font-bold" dir="ltr">{order.orderNumber}</h1>
+            <p className="text-gray-600">{new Date(order.createdAt).toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-EG')}</p>
           </div>
         </div>
 
@@ -171,15 +219,38 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <span className="text-gray-600">{t('order.status')}</span>
-                    <Badge className={statusColors[order.status]}>{order.status}</Badge>
+                    <Badge className={statusColors[order.status]}>{statusLabel(order.status)}</Badge>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-gray-600">{t('checkout.paymentMethod')}</span>
-                    <span className="font-medium">{order.paymentMethod}</span>
+                    <span className="font-medium">{paymentMethodLabel(order.paymentMethod)}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-600">{t('admin.delivery')}</span>
+                    <span className="font-medium">
+                      {order.deliveryMethod === 'EXPRESS' ? t('admin.expressDays') : t('admin.standardDays')}
+                    </span>
+                  </div>
+                  {(order.expressFee ?? 0) > 0 && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-gray-600">{t('admin.expressFee')}</span>
+                      <span className="font-medium" dir="ltr">EGP {(order.expressFee ?? 0).toLocaleString()}</span>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-600">{t('admin.deposit')}</span>
+                    <span className="font-medium">
+                      <span dir="ltr">EGP {(order.depositAmount ?? 0).toLocaleString()}</span>
+                      {order.depositStatus && (
+                        <Badge className={`ms-2 ${depositColors[order.depositStatus] ?? 'bg-gray-100 text-gray-700'}`}>
+                          {depositStatusLabel(order.depositStatus)}
+                        </Badge>
+                      )}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-gray-600">{t('cart.subtotal')}</span>
-                    <span className="font-medium">EGP {order.subtotal.toLocaleString()}</span>
+                    <span className="font-medium" dir="ltr">EGP {order.subtotal.toLocaleString()}</span>
                   </div>
                   {(order.discountAmount ?? 0) > 0 && (
                     <div className="flex items-center justify-between text-green-700">
@@ -187,12 +258,12 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
                         {t('voucher.discount')}
                         {order.voucherCode ? ` (${order.voucherCode})` : ''}
                       </span>
-                      <span className="font-medium">−EGP {(order.discountAmount ?? 0).toLocaleString()}</span>
+                      <span className="font-medium" dir="ltr">−EGP {(order.discountAmount ?? 0).toLocaleString()}</span>
                     </div>
                   )}
                   <div className="flex items-center justify-between">
                     <span className="text-gray-600">{t('cart.total')}</span>
-                    <span className="font-bold text-lg">EGP {order.total.toLocaleString()}</span>
+                    <span className="font-bold text-lg" dir="ltr">EGP {order.total.toLocaleString()}</span>
                   </div>
                 </div>
               </CardContent>
@@ -213,12 +284,16 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
                         <p className="font-medium">{item.productName}</p>
                         <p className="text-sm text-gray-600">
                           {item.size} / {item.color} × {item.quantity}
+                          {item.deliveryMethod === 'EXPRESS' ? ` · ${t('admin.express')}` : ''}
                         </p>
+                        {item.customNotes && (
+                          <p className="mt-1 text-xs italic text-[#54263D]">“{item.customNotes}”</p>
+                        )}
                       </div>
                       <div className="text-end">
-                        <p className="font-medium">EGP {item.totalPrice.toLocaleString()}</p>
+                        <p className="font-medium" dir="ltr">EGP {item.totalPrice.toLocaleString()}</p>
                         <p className="text-sm text-gray-600">
-                          EGP {item.unitPrice.toLocaleString()} each
+                          <span dir="ltr">EGP {item.unitPrice.toLocaleString()}</span> {t('admin.each')}
                         </p>
                       </div>
                     </div>
@@ -242,14 +317,14 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
                   </div>
                   <div>
                     <p className="text-sm text-gray-600">{t('checkout.phone')}</p>
-                    <p className="font-medium">{order.phone}</p>
+                    <p className="font-medium" dir="ltr">{order.phone}</p>
                     {order.secondaryPhone && (
-                      <p className="text-sm text-gray-600">{order.secondaryPhone}</p>
+                      <p className="text-sm text-gray-600" dir="ltr">{order.secondaryPhone}</p>
                     )}
                   </div>
                   <div>
                     <p className="text-sm text-gray-600">{t('checkout.email')}</p>
-                    <p className="font-medium">{order.email}</p>
+                    <p className="font-medium" dir="ltr">{order.email}</p>
                   </div>
                 </div>
               </CardContent>
@@ -274,6 +349,77 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
                       <p className="text-sm text-gray-600">{t('checkout.apartment')}</p>
                       <p className="font-medium">{order.apartment}</p>
                     </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>{t('admin.depositReview')}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-600">{t('admin.depositStatus')}</span>
+                    <Badge className={depositColors[order.depositStatus ?? 'PENDING'] ?? 'bg-gray-100 text-gray-700'}>
+                      {depositStatusLabel(order.depositStatus ?? 'PENDING')}
+                    </Badge>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600">{t('admin.paymentMethod')}</p>
+                    <p className="font-medium">{paymentMethodLabel(order.paymentMethod)}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600">{t('admin.transactionRef')}</p>
+                    <p className="font-medium break-all" dir="ltr">{order.transactionRef || '—'}</p>
+                  </div>
+                  {order.depositReviewedAt && (
+                    <p className="text-xs text-gray-500">
+                      {t('admin.reviewedAt')}: {new Date(order.depositReviewedAt).toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-EG')}
+                    </p>
+                  )}
+                  {order.hasScreenshot && (
+                    <div>
+                      <p className="mb-1.5 text-sm text-gray-600">{t('admin.paymentScreenshot')}</p>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={`/api/admin/orders/${order.id}/screenshot`}
+                        alt={t('admin.paymentScreenshot')}
+                        className="w-full max-h-64 rounded-lg border border-gray-200 object-contain bg-gray-50"
+                      />
+                      <a
+                        href={`/api/admin/orders/${order.id}/screenshot`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-1.5 inline-block text-sm font-semibold text-[#54263D] underline underline-offset-4"
+                      >
+                        {t('admin.openFullSize')}
+                      </a>
+                    </div>
+                  )}
+                  {(order.depositStatus ?? 'PENDING') === 'PENDING' ? (
+                    <div className="flex gap-2 pt-1">
+                      <Button
+                        className="flex-1 bg-green-700 hover:bg-green-800"
+                        onClick={() => handleDepositReview('APPROVED')}
+                      >
+                        {t('admin.approveDeposit')}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="flex-1 border-red-300 text-red-700 hover:bg-red-50"
+                        onClick={() => handleDepositReview('REJECTED')}
+                      >
+                        {t('admin.reject')}
+                      </Button>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-gray-500">
+                      {order.depositStatus === 'APPROVED'
+                        ? t('admin.depositApproved')
+                        : t('admin.depositRejected')}
+                    </p>
                   )}
                 </div>
               </CardContent>

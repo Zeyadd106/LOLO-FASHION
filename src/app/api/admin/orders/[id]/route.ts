@@ -35,6 +35,13 @@ export async function GET(
       notes: order.notes,
       paymentMethod: order.paymentMethod,
       status: order.status,
+      deliveryMethod: order.deliveryMethod,
+      expressFee: order.expressFee,
+      depositAmount: order.depositAmount,
+      depositStatus: order.depositStatus,
+      transactionRef: order.transactionRef,
+      hasScreenshot: Boolean(order.paymentScreenshot),
+      depositReviewedAt: order.depositReviewedAt,
       subtotal: order.subtotal,
       voucherCode: order.voucherCode,
       discountAmount: order.discountAmount,
@@ -60,17 +67,46 @@ export async function PATCH(
     }
 
     const body = await request.json()
-    const { status } = body
-
-    const validStatuses = ['NEW', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED']
-    if (!validStatuses.includes(status)) {
-      return NextResponse.json({ error: 'Invalid status' }, { status: 400 })
-    }
+    const { status, depositStatus } = body
 
     const { id } = await params
+    const existing = await prisma.order.findUnique({ where: { id } })
+    if (!existing) {
+      return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+    }
+
+    const data: Record<string, unknown> = {}
+
+    if (depositStatus !== undefined) {
+      if (!['APPROVED', 'REJECTED'].includes(depositStatus)) {
+        return NextResponse.json({ error: 'Invalid deposit status' }, { status: 400 })
+      }
+      if (existing.depositStatus === 'APPROVED') {
+        return NextResponse.json({ error: 'Deposit already approved' }, { status: 409 })
+      }
+      data.depositStatus = depositStatus
+      data.depositReviewedAt = new Date()
+      // Approving the deposit confirms the order (unless already cancelled).
+      if (depositStatus === 'APPROVED' && existing.status === 'NEW') {
+        data.status = 'CONFIRMED'
+      }
+    }
+
+    if (status !== undefined) {
+      const validStatuses = ['NEW', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED']
+      if (!validStatuses.includes(status)) {
+        return NextResponse.json({ error: 'Invalid status' }, { status: 400 })
+      }
+      data.status = status
+    }
+
+    if (Object.keys(data).length === 0) {
+      return NextResponse.json({ error: 'Nothing to update' }, { status: 400 })
+    }
+
     const order = await prisma.order.update({
       where: { id },
-      data: { status },
+      data,
       include: { items: true },
     })
 
@@ -87,6 +123,13 @@ export async function PATCH(
       notes: order.notes,
       paymentMethod: order.paymentMethod,
       status: order.status,
+      deliveryMethod: order.deliveryMethod,
+      expressFee: order.expressFee,
+      depositAmount: order.depositAmount,
+      depositStatus: order.depositStatus,
+      transactionRef: order.transactionRef,
+      hasScreenshot: Boolean(order.paymentScreenshot),
+      depositReviewedAt: order.depositReviewedAt,
       subtotal: order.subtotal,
       voucherCode: order.voucherCode,
       discountAmount: order.discountAmount,

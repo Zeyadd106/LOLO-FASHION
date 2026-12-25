@@ -168,7 +168,7 @@ export default function SearchPage() {
                   placeholder={t('common.searchPlaceholder')}
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  className="h-14 border-2 border-brand/20 bg-white/50 pl-12 text-base transition-all duration-300 focus:border-brand focus:bg-white focus:shadow-lg focus:shadow-brand/20"
+                  className="h-14 border-2 border-brand/20 bg-white/50 ps-12 text-base transition-all duration-300 focus:border-brand focus:bg-white focus:shadow-lg focus:shadow-brand/20"
                   aria-label={t('common.search')}
                 />
               </motion.div>
@@ -409,7 +409,7 @@ function SearchResultCard({
                 <Package className="h-3 w-3" />
                 {product.category.name}
               </p>
-              <p className="mt-1 text-sm font-bold text-ink">
+              <p className="mt-1 text-sm font-bold text-ink" dir="ltr">
                 {new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', {
                   style: 'currency',
                   currency: 'EGP',
@@ -420,7 +420,7 @@ function SearchResultCard({
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ delay: index * 0.05 + 0.3 }}
-                    className="ml-2 text-xs font-normal text-ink/50 line-through"
+                    className="ms-2 text-xs font-normal text-ink/50 line-through"
                   >
                     {new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', {
                       style: 'currency',

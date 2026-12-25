@@ -44,7 +44,13 @@ export function useCart() {
       if (existingItem) {
         return prevCart.map((i) =>
           i.productId === item.productId && i.size === item.size && i.color === item.color
-            ? { ...i, quantity: i.quantity + item.quantity, totalPrice: (i.quantity + item.quantity) * i.unitPrice }
+            ? {
+                ...i,
+                quantity: i.quantity + item.quantity,
+                totalPrice: (i.quantity + item.quantity) * i.unitPrice,
+                customNotes: item.customNotes ?? i.customNotes,
+                deliveryMethod: item.deliveryMethod ?? i.deliveryMethod,
+              }
             : i
         )
       }

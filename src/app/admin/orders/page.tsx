@@ -42,6 +42,25 @@ export default function AdminOrdersPage() {
     CANCELLED: 'bg-red-100 text-red-800',
   }
 
+  const depositColors: Record<string, string> = {
+    PENDING: 'bg-amber-100 text-amber-800',
+    APPROVED: 'bg-green-100 text-green-800',
+    REJECTED: 'bg-red-100 text-red-800',
+  }
+
+  const statusLabel = (status: string): string => {
+    const key = `order.status${status.charAt(0) + status.slice(1).toLowerCase()}`
+    const label = t(key)
+    return label === key ? status : label
+  }
+
+  const depositStatusLabel = (status: string): string =>
+    status === 'APPROVED'
+      ? t('admin.depositApprovedBadge')
+      : status === 'REJECTED'
+        ? t('admin.depositRejectedBadge')
+        : t('admin.depositPending')
+
   return (
     <div className="flex min-h-screen bg-ivory">
       <AdminSidebar
@@ -105,8 +124,15 @@ export default function AdminOrdersPage() {
                       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2 mb-2">
-                            <h3 className="font-semibold text-lg">{order.orderNumber}</h3>
-                            <Badge className={statusColors[order.status]}>{order.status}</Badge>
+                            <h3 className="font-semibold text-lg" dir="ltr">{order.orderNumber}</h3>
+                            <Badge className={statusColors[order.status]}>{statusLabel(order.status)}</Badge>
+                            {order.depositStatus && (
+                              <Badge className={depositColors[order.depositStatus] ?? 'bg-gray-100 text-gray-700'}>
+                                {order.depositStatus === 'PENDING'
+                                  ? t('admin.pendingVerification')
+                                  : `${t('admin.deposit')}: ${depositStatusLabel(order.depositStatus)}`}
+                              </Badge>
+                            )}
                             {isNew && (
                               <span className="rounded-full bg-yellow-400 px-2 py-0.5 text-[10px] font-bold text-black">
                                 {t('admin.new')}
@@ -114,7 +140,7 @@ export default function AdminOrdersPage() {
                             )}
                           </div>
                           <p className="text-sm text-gray-600">
-                            {new Date(order.createdAt).toLocaleString()}
+                            {new Date(order.createdAt).toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-EG')}
                           </p>
                         </div>
                         <Link href={`/admin/orders/${order.id}`}>
@@ -128,8 +154,8 @@ export default function AdminOrdersPage() {
                         <div>
                           <p className="text-sm font-medium text-gray-700">{t('admin.customer')}</p>
                           <p className="text-sm">{order.customerName}</p>
-                          <p className="text-sm text-gray-600">{order.phone}</p>
-                          <p className="text-sm text-gray-600">{order.email}</p>
+                          <p className="text-sm text-gray-600" dir="ltr">{order.phone}</p>
+                          <p className="text-sm text-gray-600" dir="ltr">{order.email}</p>
                         </div>
                         <div>
                           <p className="text-sm font-medium text-gray-700">{t('admin.shipping')}</p>
@@ -149,7 +175,7 @@ export default function AdminOrdersPage() {
                               <span>
                                 {item.productName} - {item.size} / {item.color} × {item.quantity}
                               </span>
-                              <span className="font-medium">
+                              <span className="font-medium" dir="ltr">
                                 EGP {item.totalPrice.toLocaleString()}
                               </span>
                             </div>
@@ -157,7 +183,7 @@ export default function AdminOrdersPage() {
                         </div>
                         <div className="flex justify-between mt-4 pt-4 border-t border-gray-200">
                           <span className="font-semibold">{t('admin.total')}</span>
-                          <span className="font-bold text-lg">
+                          <span className="font-bold text-lg" dir="ltr">
                             EGP {order.total.toLocaleString()}
                           </span>
                         </div>

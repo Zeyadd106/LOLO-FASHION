@@ -248,6 +248,7 @@ export default function AdminVouchersPage() {
                     value={code}
                     onChange={(e) => setCode(e.target.value.toUpperCase())}
                     placeholder="SUMMER20"
+                    dir="ltr"
                     required
                     disabled={saving}
                   />
@@ -333,6 +334,7 @@ export default function AdminVouchersPage() {
                     value={code}
                     onChange={(e) => setCode(e.target.value.toUpperCase())}
                     placeholder="SUMMER20"
+                    dir="ltr"
                   />
                 </div>
                 <div>
@@ -401,11 +403,11 @@ export default function AdminVouchersPage() {
                     className="flex items-center justify-between gap-3 p-4 border border-gray-200 rounded-lg hover:bg-roselight"
                   >
                     <div className="min-w-0">
-                      <h3 className="font-bold tracking-wide">{voucher.code}</h3>
-                      <p className="text-sm text-gray-600">
+                      <h3 className="font-bold tracking-wide" dir="ltr">{voucher.code}</h3>
+                      <p className="text-sm text-gray-600" dir="ltr">
                         {describe(voucher)}
                         {voucher.minSubtotal !== null && voucher.minSubtotal !== undefined &&
-                          ` · min EGP ${voucher.minSubtotal.toLocaleString()}`}
+                          ` · ${t('admin.minOrderPrefix')} EGP ${voucher.minSubtotal.toLocaleString()}`}
                       </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">

@@ -5,6 +5,7 @@ import { rateLimitMiddleware } from '@/lib/rate-limit'
 import { prisma } from '@/lib/prisma'
 import { generateOrderNumber, formatPrice } from '@/lib/utils'
 import { sendPushNotificationToAll, isValidSubscription } from '@/lib/web-push'
+import { siteConfig } from '@/lib/site'
 
 // Initialize Resend client lazily to avoid build-time errors
 function getResendClient() {
@@ -157,7 +158,14 @@ export async function POST(request: Request) {
         : voucher.discountValue
     }
 
-    const total = subtotal - discountAmount
+    // Delivery & deposit: express if any item selected it; deposit is part of
+    // the product price, never added on top. Standard fee stays unconfirmed.
+    const orderDeliveryMethod = items.some((item) => item.deliveryMethod === 'EXPRESS')
+      ? 'EXPRESS'
+      : 'STANDARD'
+    const expressFee = orderDeliveryMethod === 'EXPRESS' ? siteConfig.ordering.expressFee : 0
+    const depositAmount = siteConfig.ordering.deposit
+    const total = subtotal - discountAmount + expressFee
     const orderNumber = generateOrderNumber()
 
     // Create order in database with transaction
@@ -173,8 +181,14 @@ export async function POST(request: Request) {
           city: customerData.city,
           apartment: customerData.apartment,
           notes: customerData.notes,
-          paymentMethod: 'CASH_ON_DELIVERY',
+          paymentMethod: customerData.paymentMethod,
           status: 'NEW',
+          deliveryMethod: orderDeliveryMethod,
+          expressFee,
+          depositAmount,
+          depositStatus: 'PENDING',
+          transactionRef: customerData.transactionRef,
+          paymentScreenshot: customerData.paymentScreenshot ?? null,
           subtotal,
           voucherCode,
           discountAmount,
@@ -185,6 +199,8 @@ export async function POST(request: Request) {
               productName: item.productName,
               size: item.size,
               color: item.color,
+              customNotes: item.customNotes || null,
+              deliveryMethod: item.deliveryMethod ?? 'STANDARD',
               quantity: item.quantity,
               unitPrice: item.unitPrice,
               totalPrice: item.totalPrice,
@@ -285,7 +301,12 @@ async function sendOrderConfirmationEmail(order: {
   customerName: string
   email: string
   phone: string
-  items: { productName: string; size: string; color: string; quantity: number; unitPrice: number; totalPrice: number }[]
+  paymentMethod: string
+  transactionRef: string | null
+  deliveryMethod: string
+  expressFee: number
+  depositAmount: number
+  items: { productName: string; size: string; color: string; customNotes?: string | null; deliveryMethod?: string; quantity: number; unitPrice: number; totalPrice: number }[]
   subtotal: number
   discountAmount: number
   total: number
@@ -312,12 +333,17 @@ async function sendOrderConfirmationEmail(order: {
       city: order.city,
       createdAt: order.createdAt,
       trackingUrl,
+      paymentMethod: order.paymentMethod,
+      transactionRef: order.transactionRef,
+      deliveryMethod: order.deliveryMethod,
+      expressFee: order.expressFee,
+      depositAmount: order.depositAmount,
     })
 
     const { data, error } = await resend.emails.send({
       from: SYSTEM_SENDER_EMAIL,
       to: [order.email],
-      subject: `Order Confirmation #${order.orderNumber} - LOLO FASHION`,
+      subject: `Order Received #${order.orderNumber} - LOLO FASHION`,
       html,
     })
 
@@ -332,55 +358,101 @@ async function sendOrderConfirmationEmail(order: {
   }
 }
 
-function generateOrderEmailHtml({ orderNumber, customerName, items, subtotal, discountAmount, total, city, createdAt, trackingUrl }: any) {
+function generateOrderEmailHtml({ orderNumber, customerName, items, subtotal, discountAmount, total, city, createdAt, trackingUrl, paymentMethod, transactionRef, deliveryMethod, expressFee, depositAmount }: any) {
   const formatPrice = (price: number) => new Intl.NumberFormat('en-EG', {
     style: 'currency', currency: 'EGP', minimumFractionDigits: 0, maximumFractionDigits: 0
   }).format(price)
 
-  const formatDate = (date: Date) => new Intl.DateTimeFormat('en-EG', {
+  const formatDate = (date: Date, locale: string) => new Intl.DateTimeFormat(locale, {
     year: 'numeric', month: 'long', day: 'numeric'
   }).format(new Date(date))
 
-  return `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Order Confirmation - LOLO FASHION</title>
-</head>
-<body style="margin:0;padding:40px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#F7F4F2;color:#29232A;line-height:1.6;">
-  <div style="display:none;max-height:0;overflow:hidden;font-size:1px;line-height:1px;color:#F7F4F2;">
-    Your LOLO FASHION order #${orderNumber} has been confirmed. Track your delivery here.
-  </div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F7F4F2;padding:40px 16px;">
-    <tr><td align="center">
-      <table role="presentation" width="100%" maxWidth="600" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:12px;box-shadow:0 4px 6px -1px rgba(0,0,0,0.1);overflow:hidden;">
-        <tr>
-          <td style="background:#54263D;padding:32px 24px;text-align:center;">
-            <h1 style="margin:0;font-size:28px;font-weight:700;letter-spacing:-0.02em;color:#fff;">LOLO FASHION</h1>
-            <p style="margin:8px 0 0;font-size:14px;font-weight:500;color:#A86F7C;text-transform:uppercase;letter-spacing:0.1em;">Order Confirmed</p>
-          </td>
-        </tr>
-        <tr>
-          <td style="padding:32px 24px;">
-            <p style="margin:0 0 24px;font-size:16px;color:#29232A;">Hi ${customerName},</p>
-            <p style="margin:0 0 24px;font-size:16px;color:#29232A;">Thank you for your order! We've received your order and it's being prepared for shipment.</p>
+  const payMethod = paymentMethod === 'INSTAPAY' ? 'InstaPay' : 'Vodafone Cash'
+  const payMethodAr = paymentMethod === 'INSTAPAY' ? 'InstaPay' : 'فودافون كاش'
+  const deliveryEn = deliveryMethod === 'EXPRESS' ? 'Express (3–5 days)' : 'Standard (10–15 days)'
+  const deliveryAr = deliveryMethod === 'EXPRESS' ? 'سريع (٣–٥ أيام)' : 'عادي (١٠–١٥ يومًا)'
+
+  const ar = {
+    dir: 'rtl',
+    preheader: `تم تأكيد طلبك رقم ${orderNumber} من LOLO FASHION. تتبعي حالة التوصيل من هنا.`,
+    headerTagline: 'تم استلام طلبك — قيد مراجعة العربون',
+    greeting: `مرحبًا ${customerName}،`,
+    thanks: `شكرًا لطلبك! استلمناه وهو الآن قيد مراجعة العربون — سنؤكده فور التحقق من تحويلك بقيمة ${depositAmount} جنيه.`,
+    orderNumber: 'رقم الطلب',
+    placedOn: (d: string) => `تم الطلب في ${d}`,
+    item: 'المنتج',
+    qty: 'الكمية',
+    price: 'السعر',
+    size: 'المقاس',
+    color: 'اللون',
+    customization: 'التخصيص',
+    subtotal: 'المجموع الفرعي',
+    discount: 'الخصم',
+    expressFee: 'رسوم التوصيل السريع',
+    total: 'الإجمالي',
+    deposit: 'العربون',
+    depositValue: `${depositAmount} جنيه عبر ${payMethodAr} (مرجع: ${transactionRef ?? '—'}) — يُخصم من سعر المنتجات.`,
+    delivery: 'التوصيل',
+    deliveryValue: `${deliveryAr} — يتم تأكيد رسوم التوصيل لاحقًا.`,
+    shippingTo: 'الشحن إلى',
+    track: 'تتبعي طلبك',
+    questions: 'لديك استفسار؟',
+    support: 'تواصلي مع فريق الدعم',
+    footerTagline: 'أزياء نسائية فاخرة — تفضلي بزيارتنا في القاهرة، مصر',
+    rights: 'جميع الحقوق محفوظة.',
+  }
+
+  const en = {
+    dir: 'ltr',
+    preheader: `Your LOLO FASHION order #${orderNumber} has been confirmed. Track your delivery here.`,
+    headerTagline: 'Order Received — Pending Deposit Verification',
+    greeting: `Hi ${customerName},`,
+    thanks: `Thank you for your order! We've received it and it's pending deposit verification — we'll confirm it once we verify your ${depositAmount} EGP transfer.`,
+    orderNumber: 'Order Number',
+    placedOn: (d: string) => `Placed on ${d}`,
+    item: 'Item',
+    qty: 'Qty',
+    price: 'Price',
+    size: 'Size',
+    color: 'Color',
+    customization: 'Customization',
+    subtotal: 'Subtotal',
+    discount: 'Discount',
+    expressFee: 'Express delivery fee',
+    total: 'Total',
+    deposit: 'Deposit',
+    depositValue: `${depositAmount} EGP via ${payMethod} (ref: ${transactionRef ?? '—'}) — deducted from your product price.`,
+    delivery: 'Delivery',
+    deliveryValue: `${deliveryEn} — delivery fees confirmed separately.`,
+    shippingTo: 'Shipping To',
+    track: 'Track Your Order',
+    questions: 'Questions?',
+    support: 'Contact our support team',
+    footerTagline: "Premium Women's Fashion — Visit us in Cairo, Egypt",
+    rights: 'All rights reserved.',
+  }
+
+  const renderBody = (s: typeof ar, dateLocale: string) => {
+    const alignEnd = s.dir === 'rtl' ? 'left' : 'right'
+    const alignStart = s.dir === 'rtl' ? 'right' : 'left'
+    return `
+            <p style="margin:0 0 24px;font-size:16px;color:#29232A;">${s.greeting}</p>
+            <p style="margin:0 0 24px;font-size:16px;color:#29232A;">${s.thanks}</p>
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;">
               <tr>
                 <td align="center" style="background:#F7F4F2;border-radius:8px;padding:16px 24px;">
-                  <p style="margin:0 0 4px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;color:#766B72;">Order Number</p>
-                  <p style="margin:0;font-size:24px;font-weight:700;letter-spacing:-0.02em;color:#29232A;">${orderNumber}</p>
-                  <p style="margin:8px 0 0;font-size:13px;color:#766B72;">Placed on ${formatDate(createdAt)}</p>
+                  <p style="margin:0 0 4px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;color:#766B72;">${s.orderNumber}</p>
+                  <p dir="ltr" style="margin:0;font-size:24px;font-weight:700;letter-spacing:-0.02em;color:#29232A;">${orderNumber}</p>
+                  <p style="margin:8px 0 0;font-size:13px;color:#766B72;">${s.placedOn(formatDate(createdAt, dateLocale))}</p>
                 </td>
               </tr>
             </table>
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:24px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:24px;" dir="${s.dir}">
               <thead>
                 <tr>
-                  <th style="padding:12px 16px;text-align:left;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#766B72;border-bottom:2px solid #A86F7C;">Item</th>
-                  <th style="padding:12px 16px;text-align:center;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#766B72;border-bottom:2px solid #A86F7C;">Qty</th>
-                  <th style="padding:12px 16px;text-align:right;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#766B72;border-bottom:2px solid #A86F7C;">Price</th>
+                  <th style="padding:12px 16px;text-align:${alignStart};font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#766B72;border-bottom:2px solid #A86F7C;">${s.item}</th>
+                  <th style="padding:12px 16px;text-align:center;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#766B72;border-bottom:2px solid #A86F7C;">${s.qty}</th>
+                  <th style="padding:12px 16px;text-align:${alignEnd};font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#766B72;border-bottom:2px solid #A86F7C;">${s.price}</th>
                 </tr>
               </thead>
               <tbody>
@@ -388,56 +460,94 @@ function generateOrderEmailHtml({ orderNumber, customerName, items, subtotal, di
                 <tr style="border-bottom:1px solid #E7DDE1;">
                   <td style="padding:16px;vertical-align:top;">
                     <p style="margin:0 0 4px;font-size:15px;font-weight:600;color:#29232A;">${item.productName}</p>
-                    <p style="margin:0;font-size:13px;color:#766B72;">Size: ${item.size} • Color: ${item.color}</p>
+                    <p dir="ltr" style="margin:0;font-size:13px;color:#766B72;">${s.size}: ${item.size} • ${s.color}: ${item.color}${item.customNotes ? `<br><span dir="auto" style="color:#54263D;">${s.customization}: ${item.customNotes}</span>` : ''}</p>
                   </td>
                   <td style="padding:16px;text-align:center;font-size:15px;font-weight:500;color:#29232A;vertical-align:middle;">${item.quantity}</td>
-                  <td style="padding:16px;text-align:right;font-size:15px;font-weight:600;color:#29232A;vertical-align:middle;">${formatPrice(item.totalPrice)}</td>
+                  <td style="padding:16px;text-align:${alignEnd};font-size:15px;font-weight:600;color:#29232A;vertical-align:middle;" dir="ltr">${formatPrice(item.totalPrice)}</td>
                 </tr>
                 `).join('')}
               </tbody>
             </table>
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:24px;background:#F7F4F2;border-radius:8px;overflow:hidden;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:24px;background:#F7F4F2;border-radius:8px;overflow:hidden;" dir="${s.dir}">
               <tbody>
                 <tr>
-                  <td style="padding:12px 16px;width:60%;"><p style="margin:0;font-size:14px;color:#766B72;">Subtotal</p></td>
-                  <td style="padding:12px 16px;text-align:right;width:40%;"><p style="margin:0;font-size:14px;font-weight:500;color:#29232A;">${formatPrice(subtotal)}</p></td>
+                  <td style="padding:12px 16px;width:60%;"><p style="margin:0;font-size:14px;color:#766B72;">${s.subtotal}</p></td>
+                  <td style="padding:12px 16px;text-align:${alignEnd};width:40%;" dir="ltr"><p style="margin:0;font-size:14px;font-weight:500;color:#29232A;">${formatPrice(subtotal)}</p></td>
                 </tr>
                 ${discountAmount > 0 ? `
                 <tr>
-                  <td style="padding:12px 16px;"><p style="margin:0;font-size:14px;color:#A86F7C;">Discount</p></td>
-                  <td style="padding:12px 16px;text-align:right;"><p style="margin:0;font-size:14px;font-weight:500;color:#A86F7C;">-${formatPrice(discountAmount)}</p></td>
+                  <td style="padding:12px 16px;"><p style="margin:0;font-size:14px;color:#A86F7C;">${s.discount}</p></td>
+                  <td style="padding:12px 16px;text-align:${alignEnd};" dir="ltr"><p style="margin:0;font-size:14px;font-weight:500;color:#A86F7C;">-${formatPrice(discountAmount)}</p></td>
+                </tr>` : ''}
+            ${expressFee > 0 ? `
+                <tr>
+                  <td style="padding:12px 16px;"><p style="margin:0;font-size:14px;color:#766B72;">${s.expressFee}</p></td>
+                  <td style="padding:12px 16px;text-align:${alignEnd};" dir="ltr"><p style="margin:0;font-size:14px;font-weight:500;color:#29232A;">+${formatPrice(expressFee)}</p></td>
                 </tr>` : ''}
                 <tr>
-                  <td style="padding:16px;border-top:2px solid #A86F7C;"><p style="margin:0;font-size:16px;font-weight:600;color:#29232A;">Total</p></td>
-                  <td style="padding:16px;text-align:right;border-top:2px solid #A86F7C;"><p style="margin:0;font-size:18px;font-weight:700;color:#29232A;">${formatPrice(total)}</p></td>
+                  <td style="padding:16px;border-top:2px solid #A86F7C;"><p style="margin:0;font-size:16px;font-weight:600;color:#29232A;">${s.total}</p></td>
+                  <td style="padding:16px;text-align:${alignEnd};border-top:2px solid #A86F7C;" dir="ltr"><p style="margin:0;font-size:18px;font-weight:700;color:#29232A;">${formatPrice(total)}</p></td>
                 </tr>
               </tbody>
             </table>
-            <p style="margin:0 0 24px;font-size:14px;color:#766B72;"><strong>Payment:</strong> Cash on Delivery</p>
+            <p dir="auto" style="margin:0 0 8px;font-size:14px;color:#29232A;"><strong>${s.deposit}:</strong> ${s.depositValue}</p>
+            <p dir="auto" style="margin:0 0 24px;font-size:14px;color:#766B72;"><strong>${s.delivery}:</strong> ${s.deliveryValue}</p>
             <div style="background:#F7F4F2;border-radius:8px;padding:16px;margin-bottom:24px;">
-              <p style="margin:0 0 8px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#766B72;">Shipping To</p>
+              <p style="margin:0 0 8px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#766B72;">${s.shippingTo}</p>
               <p style="margin:0;font-size:14px;color:#29232A;">${customerName}<br>${city}</p>
             </div>
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
               <tr>
                 <td align="center">
-                  <a href="${trackingUrl}" style="display:inline-block;background:#54263D;color:#FFFFFF;text-decoration:none;padding:16px 32px;border-radius:9999px;font-size:15px;font-weight:600;letter-spacing:0.02em;">Track Your Order</a>
+                  <a href="${trackingUrl}" style="display:inline-block;background:#54263D;color:#FFFFFF;text-decoration:none;padding:16px 32px;border-radius:9999px;font-size:15px;font-weight:600;letter-spacing:0.02em;">${s.track}</a>
                 </td>
               </tr>
             </table>
-            <p style="margin:24px 0 0;font-size:13px;color:#766B72;text-align:center;">Questions? <a href="mailto:orders@lolofashion.com" style="color:#29232A;text-decoration:none;">Contact our support team</a></p>
+            <p style="margin:24px 0 0;font-size:13px;color:#766B72;text-align:center;">${s.questions} <a href="mailto:lolofashion@gmail.com" style="color:#29232A;text-decoration:none;">${s.support}</a></p>
+    `
+  }
+
+  return `
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order Confirmation - LOLO FASHION</title>
+</head>
+<body style="margin:0;padding:40px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Segoe UI',Tahoma,sans-serif;background:#F7F4F2;color:#29232A;line-height:1.6;">
+  <div style="display:none;max-height:0;overflow:hidden;font-size:1px;line-height:1px;color:#F7F4F2;">
+    ${ar.preheader}
+  </div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F7F4F2;padding:40px 16px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" maxWidth="600" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:12px;box-shadow:0 4px 6px -1px rgba(0,0,0,0.1);overflow:hidden;">
+        <tr>
+          <td style="background:#54263D;padding:32px 24px;text-align:center;">
+            <h1 style="margin:0;font-size:28px;font-weight:700;letter-spacing:-0.02em;color:#fff;">LOLO FASHION</h1>
+            <p style="margin:8px 0 0;font-size:14px;font-weight:500;color:#A86F7C;text-transform:uppercase;letter-spacing:0.1em;">${ar.headerTagline}<br><span dir="ltr" style="font-size:12px;text-transform:none;letter-spacing:0;">${en.headerTagline}</span></p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:32px 24px 8px;" dir="rtl">
+            ${renderBody(ar, 'ar-EG')}
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:24px 24px 32px;border-top:1px solid #E7DDE1;" dir="ltr">
+            ${renderBody(en, 'en-EG')}
           </td>
         </tr>
         <tr>
           <td style="background:#F7F4F2;padding:24px;text-align:center;border-top:1px solid #E7DDE1;">
             <p style="margin:0 0 8px;font-size:13px;font-weight:500;color:#29232A;">LOLO FASHION</p>
-            <p style="margin:0 0 16px;font-size:12px;color:#766B72;">Premium Women's Fashion — Cash on Delivery Across Egypt</p>
+            <p style="margin:0 0 16px;font-size:12px;color:#766B72;">${ar.footerTagline}<br><span dir="ltr">${en.footerTagline}</span></p>
             <div style="display:flex;justify-content:center;gap:16px;">
-              <a href="https://instagram.com/lolofashion" style="color:#766B72;text-decoration:none;font-size:12px;">Instagram</a>
-              <a href="https://facebook.com/lolofashion" style="color:#766B72;text-decoration:none;font-size:12px;">Facebook</a>
-              <a href="https://tiktok.com/@lolofashion" style="color:#766B72;text-decoration:none;font-size:12px;">TikTok</a>
+              <a href="https://www.instagram.com/lolo_fashion.eg/" style="color:#766B72;text-decoration:none;font-size:12px;">Instagram</a>
+              <a href="https://www.facebook.com/people/Lolo-fashion/100076376313096/" style="color:#766B72;text-decoration:none;font-size:12px;">Facebook</a>
+              <a href="https://www.tiktok.com/@lolofashion2467" style="color:#766B72;text-decoration:none;font-size:12px;">TikTok</a>
             </div>
-            <p style="margin:16px 0 0;font-size:11px;color:#766B72;">© ${new Date().getFullYear()} LOLO FASHION. All rights reserved.</p>
+            <p style="margin:16px 0 0;font-size:11px;color:#766B72;">© ${new Date().getFullYear()} LOLO FASHION. ${ar.rights} ${en.rights}</p>
           </td>
         </tr>
       </table>

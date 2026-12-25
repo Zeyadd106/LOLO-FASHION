@@ -13,8 +13,8 @@ import { useLocale } from '@/hooks/use-locale'
 import { useTranslation } from '@/hooks/use-translation'
 import { useCart } from '@/hooks/use-cart'
 import { useWishlist } from '@/hooks/use-wishlist'
-import { Mail, Phone, MapPin, MessageCircle, Send, Sparkles, Globe, Heart } from 'lucide-react'
-import { FacebookIcon, InstagramIcon, TikTokIcon } from '@/components/icons'
+import { Mail, Phone, MapPin, MessageCircle, Send, Sparkles, Globe } from 'lucide-react'
+import { FacebookIcon, InstagramIcon, TikTokIcon, WhatsAppIcon } from '@/components/icons'
 import { siteConfig } from '@/lib/site'
 
 export default function ContactPage() {
@@ -28,11 +28,7 @@ export default function ContactPage() {
   const [subject, setSubject] = useState('')
   const [message, setMessage] = useState('')
 
-  const contactInfo = {
-    phone: siteConfig.phone,
-    email: siteConfig.email,
-    address: locale === 'ar' ? siteConfig.address.ar : siteConfig.address.en,
-  }
+  const isArEn = (en: string, ar: string) => (locale === 'ar' ? ar : en)
 
   const whatsappNumber = siteConfig.whatsapp
 
@@ -40,7 +36,7 @@ export default function ContactPage() {
     { href: siteConfig.instagram, label: 'Instagram', Icon: InstagramIcon },
     { href: siteConfig.facebook, label: 'Facebook', Icon: FacebookIcon },
     { href: siteConfig.tiktok, label: 'TikTok', Icon: TikTokIcon },
-    { href: `https://wa.me/${whatsappNumber}`, label: 'WhatsApp', Icon: MessageCircle },
+    { href: `https://wa.me/${whatsappNumber}`, label: 'WhatsApp', Icon: WhatsAppIcon },
     { href: `mailto:${siteConfig.email}`, label: 'Email', Icon: Mail },
   ]
 
@@ -121,8 +117,58 @@ export default function ContactPage() {
               </motion.h1>
             </motion.div>
 
+            {/* Contact method cards */}
+            <div className="mb-10 grid gap-4 sm:grid-cols-3">
+              {[
+                {
+                  Icon: Phone,
+                  label: isArEn('Call Us', 'اتصل بينا'),
+                  value: siteConfig.phone,
+                  href: `tel:${siteConfig.phone}`,
+                  sub: isArEn('Tap to call', 'اضغط للاتصال'),
+                },
+                {
+                  Icon: MessageCircle,
+                  label: 'WhatsApp',
+                  value: siteConfig.phone,
+                  href: `${siteConfig.whatsappUrl}?text=${encodeURIComponent(t('contact.whatsappMessage'))}`,
+                  sub: isArEn('Chat with us', 'كلمنا على واتساب'),
+                },
+                {
+                  Icon: Mail,
+                  label: 'Email',
+                  value: siteConfig.email,
+                  href: `mailto:${siteConfig.email}`,
+                  sub: isArEn('We reply fast', 'بنرد بسرعة'),
+                },
+              ].map(({ Icon, label, value, href, sub }, index) => (
+                <motion.a
+                  key={label}
+                  href={href}
+                  target={href.startsWith('http') ? '_blank' : undefined}
+                  rel={href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.3 }}
+                  transition={{ duration: 0.5, delay: index * 0.08 }}
+                  className="group rounded-none border border-brand-line bg-white p-5 shadow-[0_18px_40px_-24px_rgb(0_0_0,0.18)] transition-all duration-300 hover:border-brand-deep hover:shadow-[0_24px_50px_-24px_rgb(59,28,43,0.35)]"
+                >
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand text-white transition-transform duration-300 group-hover:scale-110">
+                    <Icon className="h-5 w-5" aria-hidden />
+                  </span>
+                  <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.16em] text-ink/50">
+                    {label}
+                  </p>
+                  <p className="mt-1 truncate text-sm font-bold text-ink transition-colors group-hover:text-brand" dir="ltr">
+                    {value}
+                  </p>
+                  <p className="mt-0.5 text-xs font-semibold text-rosewood">{sub}</p>
+                </motion.a>
+              ))}
+            </div>
+
             <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
-              {/* Contact information */}
+              {/* Visit Our Store */}
               <motion.div
                 initial={{ opacity: 0, x: -30 }}
                 whileInView={{ opacity: 1, x: 0 }}
@@ -130,120 +176,72 @@ export default function ContactPage() {
                 transition={{ duration: 0.6 }}
                 className="space-y-6"
               >
-                <Card className="relative overflow-hidden border-2 border-brand/10 bg-white/80 backdrop-blur-xl shadow-2xl shadow-brand/5 transition-all duration-300 hover:shadow-brand/10 hover:border-brand/20">
-                  <motion.div
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-br from-brand/5 via-transparent to-transparent"
-                    animate={{
-                      opacity: [0.3, 0.5, 0.3],
-                    }}
-                    transition={{
-                      duration: 3,
-                      repeat: Infinity,
-                      ease: "easeInOut",
-                    }}
-                  />
-                  <CardHeader className="relative">
-                    <motion.div
-                      initial={{ opacity: 0, y: -10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.2 }}
-                    >
-                      <CardTitle className="flex items-center gap-2">
-                        <Globe className="h-5 w-5 text-brand" />
-                        {t('contact.contact')}
-                      </CardTitle>
-                    </motion.div>
+                <Card className="relative overflow-hidden border-2 border-brand/10 bg-white/80 backdrop-blur-xl shadow-2xl shadow-brand/5">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <MapPin className="h-5 w-5 text-brand" />
+                      {isArEn('Visit Our Store', 'زورونا في المحل')}
+                    </CardTitle>
                   </CardHeader>
-                  <CardContent className="relative">
-                    <div className="space-y-6">
-                      {[
-                        { icon: Phone, label: t('contact.phone'), value: contactInfo.phone, href: `tel:${contactInfo.phone.replace(/\s/g, '')}` },
-                        { icon: Mail, label: t('contact.email'), value: contactInfo.email, href: `mailto:${contactInfo.email}` },
-                        { icon: MapPin, label: t('contact.address'), value: contactInfo.address, href: null },
-                      ].map((item, index) => (
-                        <motion.div
-                          key={item.label}
-                          initial={{ opacity: 0, x: -20 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ delay: 0.3 + index * 0.1 }}
-                          whileHover={{ x: 5 }}
-                          className="group flex items-start gap-4 rounded-lg bg-brand-mist/30 p-4 transition-all duration-300 hover:bg-brand-mist/50"
+                  <CardContent>
+                    <div className="overflow-hidden rounded-none border border-brand-line">
+                      <iframe
+                        src={siteConfig.mapsEmbed}
+                        title={isArEn('LOLO FASHION store location', 'موقع متجر لولو فاشون')}
+                        className="h-72 w-full border-0"
+                        loading="lazy"
+                        referrerPolicy="no-referrer-when-downgrade"
+                        allowFullScreen
+                      />
+                    </div>
+                    <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="text-sm text-ink/60">
+                        {isArEn('Find us on the map — Cairo, Egypt', 'لقينا على الخريطة — القاهرة، مصر')}
+                      </p>
+                      <a
+                        href={siteConfig.mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="us-cta inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-brand-hover"
+                      >
+                        <MapPin className="h-4 w-4" aria-hidden />
+                        {isArEn('Get Directions', 'الاتجاهات')}
+                      </a>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Follow Us */}
+                <Card className="relative overflow-hidden border-2 border-brand/10 bg-white/80 backdrop-blur-xl shadow-2xl shadow-brand/5">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Globe className="h-5 w-5 text-brand" />
+                      {isArEn('Follow Us', 'تابعنا')}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex flex-wrap gap-3">
+                      {socials.map(({ href, label, Icon }, index) => (
+                        <motion.a
+                          key={label}
+                          href={href}
+                          target={label === 'Email' ? undefined : '_blank'}
+                          rel={label === 'Email' ? undefined : 'noopener noreferrer'}
+                          aria-label={label}
+                          initial={{ opacity: 0, scale: 0.8 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={{ delay: index * 0.08 }}
+                          whileHover={{ scale: 1.1, y: -4 }}
+                          whileTap={{ scale: 0.95 }}
+                          className="group"
                         >
-                          <motion.div
-                            className="mt-1 h-10 w-10 shrink-0 rounded-full bg-gradient-to-br from-brand to-brand/60 p-2 text-white shadow-lg shadow-brand/20"
-                            whileHover={{ scale: 1.1, rotate: 5 }}
-                            whileTap={{ scale: 0.95 }}
-                          >
-                            <item.icon className="h-5 w-5" />
-                          </motion.div>
-                          <div className="flex-1">
-                            <p className="font-semibold text-ink transition-colors group-hover:text-brand">
-                              {item.label}
-                            </p>
-                            {item.href ? (
-                              <a
-                                href={item.href}
-                                dir="ltr"
-                                className="text-ink/70 transition-all hover:text-brand hover:underline hover:underline-offset-4"
-                              >
-                                {item.value}
-                              </a>
-                            ) : (
-                              <p className="text-ink/70">{item.value}</p>
-                            )}
-                          </div>
-                        </motion.div>
+                          <span className="flex items-center gap-2 rounded-full border border-brand-line bg-white px-4 py-2.5 text-sm font-bold text-ink transition-all duration-300 group-hover:border-brand group-hover:bg-brand group-hover:text-white">
+                            <Icon className="h-4 w-4" aria-hidden />
+                            {label}
+                          </span>
+                        </motion.a>
                       ))}
                     </div>
-
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.6 }}
-                      className="mt-8"
-                    >
-                      <h3 className="mb-4 flex items-center gap-2 font-semibold text-ink">
-                        <Heart className="h-4 w-4 text-brand" />
-                        {t('contact.socialMedia')}
-                      </h3>
-                      <div className="flex flex-wrap gap-3">
-                        {socials.map(({ href, label, Icon }, index) => (
-                          <motion.a
-                            key={label}
-                            href={href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={label}
-                            initial={{ opacity: 0, scale: 0.8 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ delay: 0.7 + index * 0.1 }}
-                            whileHover={{ scale: 1.15, y: -5 }}
-                            whileTap={{ scale: 0.95 }}
-                            className="relative group"
-                          >
-                            <motion.div
-                              className="rounded-full border-2 border-brand/20 bg-white p-3 text-ink shadow-lg transition-all group-hover:border-brand group-hover:text-brand group-hover:shadow-brand/30"
-                              whileHover={{
-                                boxShadow: "0 0 20px rgba(var(--brand-rgb), 0.3)",
-                              }}
-                            >
-                              <Icon className="h-5 w-5" />
-                            </motion.div>
-                            <motion.div
-                              className="pointer-events-none absolute inset-0 rounded-full bg-brand/20 blur-xl opacity-0 transition-opacity group-hover:opacity-100"
-                              animate={{
-                                scale: [1, 1.2, 1],
-                              }}
-                              transition={{
-                                duration: 2,
-                                repeat: Infinity,
-                                ease: "easeInOut",
-                              }}
-                            />
-                          </motion.a>
-                        ))}
-                      </div>
-                    </motion.div>
                   </CardContent>
                 </Card>
               </motion.div>

@@ -109,7 +109,7 @@ export default function CartPage() {
               </div>
 
               {/* Checkout steps */}
-              <ol className="flex items-center gap-1.5 sm:gap-2" aria-label="Checkout progress">
+              <ol className="flex items-center gap-1.5 sm:gap-2" aria-label={t('common.checkoutProgress')}>
                 {steps.map((step, i) => (
                   <li key={step.label} className="flex items-center gap-1.5 sm:gap-2">
                     <span
@@ -250,7 +250,17 @@ export default function CartPage() {
                                     <span className="rounded-full bg-brand-mist px-2.5 py-1 text-[11px] font-bold text-ink">
                                       {t('product.color')}: {item.color}
                                     </span>
+                                    {item.deliveryMethod === 'EXPRESS' && (
+                                      <span className="rounded-full bg-dusty/30 px-2.5 py-1 text-[11px] font-bold text-ink">
+                                        {locale === 'ar' ? 'توصيل سريع' : 'Express'}
+                                      </span>
+                                    )}
                                   </div>
+                                  {item.customNotes && (
+                                    <p className="mt-1.5 truncate text-[11px] italic text-ink/50" title={item.customNotes}>
+                                      “{item.customNotes}”
+                                    </p>
+                                  )}
                                 </div>
                                 <button
                                   type="button"
@@ -320,11 +330,12 @@ export default function CartPage() {
                                       exit={{ opacity: 0, y: -6 }}
                                       transition={{ duration: 0.18 }}
                                       className="text-lg font-extrabold text-ink"
+                                      dir="ltr"
                                     >
                                       {format(item.totalPrice)}
                                     </motion.p>
                                   </AnimatePresence>
-                                  <p className="text-xs text-ink/50">
+                                  <p className="text-xs text-ink/50" dir="ltr">
                                     {format(item.unitPrice)} {isAr ? 'للقطعة' : 'each'}
                                   </p>
                                 </div>
@@ -374,6 +385,7 @@ export default function CartPage() {
                               exit={{ opacity: 0, y: -6 }}
                               transition={{ duration: 0.2 }}
                               className="font-bold"
+                              dir="ltr"
                             >
                               {format(cartTotal)}
                             </motion.span>
@@ -399,12 +411,13 @@ export default function CartPage() {
                             exit={{ opacity: 0, scale: 0.92 }}
                             transition={{ duration: 0.22 }}
                             className="text-3xl font-extrabold tracking-tight text-dusty"
+                            dir="ltr"
                           >
                             {format(cartTotal)}
                           </motion.span>
                         </AnimatePresence>
                       </div>
-                      <p className="mt-1 text-right text-[11px] text-white/50">
+                      <p className="mt-1 text-end text-[11px] text-white/50">
                         {isAr ? 'الدفع كاش عند الاستلام' : 'Cash on delivery'}
                       </p>
 

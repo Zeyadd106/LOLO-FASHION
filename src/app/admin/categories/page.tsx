@@ -90,7 +90,7 @@ export default function AdminCategoriesPage() {
 
       if (!response.ok) {
         const errorData = await response.json()
-        throw new Error(errorData.error || (isEdit ? 'Failed to update category' : 'Failed to create category'))
+        throw new Error(errorData.error || (isEdit ? t('admin.failedUpdateCategory') : t('admin.failedCreateCategory')))
       }
 
       if (isEdit) setIsEditOpen(false)
@@ -101,7 +101,7 @@ export default function AdminCategoriesPage() {
       setError('')
       await fetchCategories()
     } catch (err) {
-      setError(err instanceof Error ? err.message : isEdit ? 'Failed to update category' : 'Failed to create category')
+      setError(err instanceof Error ? err.message : isEdit ? t('admin.failedUpdateCategory') : t('admin.failedCreateCategory'))
     } finally {
       setIsSubmitting(false)
     }
@@ -151,11 +151,11 @@ export default function AdminCategoriesPage() {
         await fetchCategories()
       } else {
         const errorData = await response.json()
-        alert(errorData.error || 'Failed to delete category')
+        alert(errorData.error || t('admin.failedDeleteCategory'))
       }
     } catch (error) {
       console.error('Error deleting category:', error)
-      alert('Failed to delete category')
+      alert(t('admin.failedDeleteCategory'))
     }
   }
 
@@ -211,7 +211,7 @@ export default function AdminCategoriesPage() {
                     id="name"
                     value={formData.name}
                     onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                    placeholder="e.g. Crewnecks"
+                    placeholder={locale === 'ar' ? 'مثال: هوديز' : 'e.g. Crewnecks'}
                     required
                     disabled={isSubmitting}
                   />
@@ -223,10 +223,11 @@ export default function AdminCategoriesPage() {
                     value={formData.slug}
                     onChange={handleSlugChange}
                     placeholder="e.g. evening-dresses"
+                    dir="ltr"
                     required
                     disabled={isSubmitting}
                   />
-                  <p className="text-xs text-gray-500 mt-1">Auto-generated from name, URL-friendly</p>
+                  <p className="text-xs text-gray-500 mt-1">{t('admin.slugHint')}</p>
                 </div>
                 <div>
                   <Label htmlFor="description">{t('admin.categoryDescription')}</Label>
@@ -234,7 +235,7 @@ export default function AdminCategoriesPage() {
                     id="description"
                     value={formData.description}
                     onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                    placeholder="Optional description"
+                    placeholder={t('admin.optionalDescription')}
                     className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#54263D] focus:border-transparent"
                     rows={3}
                     disabled={isSubmitting}
@@ -299,14 +300,14 @@ export default function AdminCategoriesPage() {
                   >
                     <div className="min-w-0">
                       <h3 className="font-semibold truncate">{category.name}</h3>
-                      <p className="text-sm text-gray-600">{category.slug}</p>
+                      <p className="text-sm text-gray-600" dir="ltr">{category.slug}</p>
                       {category.description && (
                         <p className="text-sm text-gray-500 mt-1">{category.description}</p>
                       )}
                     </div>
                     <div className="text-end shrink-0 flex items-center gap-2">
                       <p className="text-sm text-gray-600">
-                        {category._count.products} products
+                        {category._count.products} {t('admin.productsCount')}
                       </p>
                       <span
                         className={`text-xs px-2 py-1 rounded ${

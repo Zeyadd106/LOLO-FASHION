@@ -383,6 +383,10 @@ export async function findOrderForTracking(orderNumber: string, phone: string) {
   return {
     orderNumber: order.orderNumber,
     status: order.status,
+    depositStatus: order.depositStatus,
+    deliveryMethod: order.deliveryMethod,
+    expressFee: order.expressFee,
+    depositAmount: order.depositAmount,
     items: order.items.map((item) => ({
       productName: item.productName,
       size: item.size,

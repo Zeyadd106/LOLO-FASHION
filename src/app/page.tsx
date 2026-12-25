@@ -14,7 +14,6 @@ import {
   ArrowRight,
   BadgeCheck,
   ChevronRight,
-  Flame,
   RefreshCcw,
   ShieldCheck,
   Sparkles,
@@ -23,7 +22,6 @@ import {
 } from 'lucide-react'
 import { Header } from '@/components/layout/header'
 import { Footer } from '@/components/layout/footer'
-import { ProductCard } from '@/components/product/product-card'
 import { CollectionProductCard } from '@/components/collection/collection-product-card'
 import { useLocale } from '@/hooks/use-locale'
 import { useTranslation } from '@/hooks/use-translation'
@@ -40,16 +38,20 @@ import type { Product } from '@/types'
 interface CategoryChapter {
   slug: string
   name: string
+  nameAr: string
   fallbackImage: string
   tagline: string
+  taglineAr: string
 }
 
 const CATEGORY_CHAPTERS: CategoryChapter[] = [
   {
     slug: '/collections/evening-dresses',
     name: 'EVENING DRESSES',
+    nameAr: 'فساتين السهرة',
     fallbackImage: '/images/products/Evening dresses/red.jpeg',
     tagline: 'Timeless elegance',
+    taglineAr: 'أناقة خالدة',
   },
 ]
 
@@ -204,18 +206,27 @@ const gridItem: Variants = {
 
 const MARQUEE_WORDS = [
   'EVENING DRESSES',
+  'CUSTOM ORDERS',
   'PREMIUM FABRICS',
   'CASH ON DELIVERY',
-  'NEW ARRIVALS',
   'TIMELESS ELEGANCE',
   'WORN LOLO',
+]
+
+const MARQUEE_WORDS_AR = [
+  'فساتين السهرة',
+  'طلبات مخصصة',
+  'أقمشة فاخرة',
+  'الدفع عند الاستلام',
+  'أناقة خالدة',
+  'LOLO FASHION',
 ]
 
 export default function HomePage() {
   const { locale, setLocale } = useLocale()
   const { t } = useTranslation()
   const { cartCount } = useCart()
-  const { wishlistCount, isInWishlist, addToWishlist } = useWishlist()
+  const { wishlistCount } = useWishlist()
   const reduceMotion = useReducedMotion()
 
   const [products, setProducts] = useState<Product[]>([])
@@ -249,17 +260,6 @@ export default function HomePage() {
     [products]
   )
 
-  const newArrivals = useMemo(() => {
-    const flagged = activeProducts.filter((product) => product.newArrival)
-    if (flagged.length > 0) return flagged
-    return [...activeProducts]
-      .sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      )
-      .slice(0, 8)
-  }, [activeProducts])
-
   const chapterCards = useMemo(() => {
     const map = new Map<string, CollectionProductCardData[]>()
     for (const chapter of CATEGORY_CHAPTERS) {
@@ -279,20 +279,11 @@ export default function HomePage() {
     return map
   }, [activeProducts])
 
-  const toggleWishlist = (id: string) => {
-    if (!isInWishlist(id)) addToWishlist(id)
-  }
-
-  const cardProps = {
-    locale,
-    newLabel: t('product.new'),
-    saleLabel: t('product.sale'),
-    isInWishlist,
-    onToggleWishlist: toggleWishlist,
-  }
-
   const headlineWords = t('hero.title').split(' ')
   const isAr = locale === 'ar'
+  const marqueeWords = isAr ? MARQUEE_WORDS_AR : MARQUEE_WORDS
+  const chapterName = (chapter: CategoryChapter) => (isAr ? chapter.nameAr : chapter.name)
+  const chapterTagline = (chapter: CategoryChapter) => (isAr ? chapter.taglineAr : chapter.tagline)
 
   const reviews =
     isAr
@@ -326,26 +317,35 @@ export default function HomePage() {
 
       <main className="flex-1">
         {/* ------------------------------------------------ HERO */}
-        <section className="relative isolate overflow-hidden bg-white">
+        <section className="relative isolate overflow-hidden bg-brand-deep text-white">
+          {/* Ambient glow */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -end-40 -top-40 h-[34rem] w-[34rem] rounded-full bg-rosewood/25 blur-[120px]"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -bottom-48 start-0 h-[30rem] w-[30rem] rounded-full bg-brand/60 blur-[120px]"
+          />
           {/* Ghost campaign numeral */}
           <div
             aria-hidden
-            className="us-text-stroke-dark pointer-events-none absolute -top-10 end-0 select-none text-[24vw] font-bold leading-none opacity-40 lg:text-[12rem]"
+            className="us-text-stroke pointer-events-none absolute -top-10 end-0 select-none text-[24vw] font-bold leading-none opacity-30 lg:text-[12rem]"
           >
             N°01
           </div>
 
-          <div className="relative mx-auto grid max-w-7xl gap-12 px-5 pb-16 pt-10 sm:px-8 sm:pb-24 lg:min-h-[92vh] lg:grid-cols-12 lg:items-center lg:gap-10 lg:pb-28 lg:pt-16">
-            {/* Editorial copy */}
+          <div className="relative mx-auto grid max-w-7xl gap-10 px-5 pb-14 pt-8 sm:px-8 lg:min-h-[92vh] lg:grid-cols-12 lg:items-stretch lg:gap-12 lg:pb-0 lg:pt-0">
+            {/* Editorial copy — vertically centered rail */}
             <motion.div
               initial={{ opacity: 0, y: 32 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, ease: [0.22, 0.61, 0.36, 1] }}
               style={{ opacity: heroFade }}
-              className="relative z-10 lg:col-span-5"
+              className="relative z-10 flex flex-col justify-center border-b border-white/10 pb-10 lg:col-span-5 lg:border-b-0 lg:border-e lg:border-white/10 lg:pb-0 lg:pe-10"
             >
-              <p className="mb-7 flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.3em] text-ink/50">
-                <span className="h-px w-10 bg-brand" aria-hidden />
+              <p className="mb-7 flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.3em] text-dusty">
+                <span className="h-px w-10 bg-dusty" aria-hidden />
                 {isAr ? 'التشكيلة الجديدة — ستايل السهرة' : 'New Season — The Evening Edit'}
               </p>
 
@@ -353,7 +353,7 @@ export default function HomePage() {
                 variants={headlineContainer}
                 initial="hidden"
                 animate="show"
-                className="text-[12.5vw] font-medium leading-[0.98] tracking-tight text-ink sm:text-6xl lg:text-[4.4rem] xl:text-[4.8rem]"
+                className="text-[13vw] font-medium leading-[0.95] tracking-tight text-white sm:text-6xl lg:text-[4.2rem] xl:text-[4.6rem]"
                 style={{ perspective: 800 }}
               >
                 {headlineWords.map((word, i) => (
@@ -361,7 +361,7 @@ export default function HomePage() {
                     key={`${word}-${i}`}
                     variants={headlineWord}
                     className={`mr-[0.22em] inline-block ${
-                      i === headlineWords.length - 1 ? 'text-rosewood' : ''
+                      i === headlineWords.length - 1 ? 'text-dusty' : ''
                     }`}
                   >
                     {word}
@@ -373,7 +373,7 @@ export default function HomePage() {
                 initial={{ opacity: 0, y: 18 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.7, delay: 0.55, ease: 'easeOut' }}
-                className="mt-7 max-w-md text-[15px] leading-relaxed text-ink/65 sm:text-base"
+                className="mt-7 max-w-md text-[15px] leading-relaxed text-white/65 sm:text-base"
               >
                 {t('hero.subtitle')}
               </motion.p>
@@ -385,21 +385,20 @@ export default function HomePage() {
                 className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center"
               >
                 <Link
-                  href="/shop"
-                  className="us-cta us-shine group inline-flex items-center justify-center gap-2 rounded-full bg-brand px-9 py-4 text-sm font-bold text-white"
+                  href="/collections/evening-dresses"
+                  className="us-cta us-shine group inline-flex items-center justify-center gap-2 rounded-full bg-white px-9 py-4 text-sm font-bold text-brand-deep"
                 >
-                  {t('hero.cta')}
+                  {isAr ? 'اكتشفي التشكيلة' : 'Explore the Collection'}
                   <ArrowRight
                     className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1"
                     aria-hidden
                   />
                 </Link>
                 <Link
-                  href="/track"
-                  className="us-cta inline-flex items-center justify-center gap-2 rounded-full border border-brand px-9 py-4 text-sm font-bold text-brand transition-colors duration-300 hover:bg-brand-mist"
+                  href="/about"
+                  className="us-cta inline-flex items-center justify-center gap-2 rounded-full border border-white/30 px-9 py-4 text-sm font-bold text-white transition-colors duration-300 hover:bg-white/10"
                 >
-                  {isAr ? 'تتبع طلبك' : 'Track your order'}
-                  <Truck className="h-4 w-4" aria-hidden />
+                  {isAr ? 'اكتشفي المزيد' : 'Discover More'}
                 </Link>
               </motion.div>
 
@@ -407,25 +406,25 @@ export default function HomePage() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.8, delay: 0.95 }}
-                className="mt-12 flex flex-wrap items-center gap-x-7 gap-y-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-ink/45"
+                className="mt-12 flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-white/10 pt-6 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/45"
               >
-                <span>{isAr ? 'دفع عند الاستلام' : 'Cash on delivery'}</span>
-                <span className="h-3 w-px bg-brand-line" aria-hidden />
-                <span>{isAr ? 'توصيل ٢–٥ أيام' : 'Ships across Egypt'}</span>
-                <span className="h-3 w-px bg-brand-line" aria-hidden />
-                <span>{isAr ? 'استبدال ١٤ يوم' : '14-day exchange'}</span>
+                <span>{isAr ? 'عربون ٥٠٠ ج.م' : '500 EGP deposit'}</span>
+                <span className="h-3 w-px bg-white/20" aria-hidden />
+                <span>{isAr ? 'فودافون كاش / إنستاباي' : 'Vodafone Cash / InstaPay'}</span>
+                <span className="h-3 w-px bg-white/20" aria-hidden />
+                <span>{isAr ? 'توصيل عادي أو سريع' : 'Standard / express delivery'}</span>
               </motion.div>
             </motion.div>
 
-            {/* Campaign image */}
+            {/* Campaign image — dominant visual */}
             <motion.div
               initial={{ opacity: 0, y: 44 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.9, delay: 0.2, ease: [0.22, 0.61, 0.36, 1] }}
               className="relative lg:col-span-7"
             >
-              <motion.div style={{ y: heroY }} className="relative">
-                <div className="relative aspect-[4/5] overflow-hidden bg-brand-mist sm:aspect-[5/4] lg:aspect-[4/5]">
+              <motion.div style={{ y: heroY }} className="relative h-full">
+                <div className="relative aspect-[4/5] overflow-hidden bg-brand-mist sm:aspect-[5/4] lg:aspect-auto lg:h-full lg:min-h-[80vh]">
                   <Image
                     src="/images/products/Evening dresses/burgundy.jpeg"
                     alt="LOLO FASHION — elegant evening dresses"
@@ -434,41 +433,44 @@ export default function HomePage() {
                     sizes="(max-width: 1024px) 100vw, 58vw"
                     className="object-cover object-[center_22%] transition-transform duration-[1.6s] ease-out hover:scale-[1.04]"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
-                  <span className="absolute bottom-5 start-5 bg-white/90 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.25em] text-brand backdrop-blur-sm">
-                    {isAr ? 'فساتين السهرة' : 'Evening Dresses'}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+
+                  {/* Top editorial tag */}
+                  <span className="absolute start-5 top-5 bg-white/90 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.25em] text-brand backdrop-blur-sm">
+                    {isAr ? 'إطلالة الحملة — ٠١' : 'Campaign look — N°01'}
                   </span>
+
+                  {/* Bottom caption bar */}
+                  <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 sm:p-7">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/80">
+                      {isAr ? 'فساتين السهرة' : 'Evening Dresses'}
+                    </p>
+                    <Link
+                      href="/collections/evening-dresses"
+                      className="group inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-deep transition-colors hover:bg-dusty"
+                    >
+                      {isAr ? 'تسوّقي الآن' : 'Shop the edit'}
+                      <ArrowRight
+                        className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1"
+                        aria-hidden
+                      />
+                    </Link>
+                  </div>
                 </div>
                 {/* Offset hairline frame */}
                 <div
                   aria-hidden
-                  className="pointer-events-none absolute -bottom-3 -end-3 -z-10 h-full w-full border border-brand-line"
+                  className="pointer-events-none absolute -bottom-3 -end-3 -z-10 h-full w-full border border-dusty/40"
                 />
               </motion.div>
-
-              <div className="mt-6 flex items-end justify-between gap-4">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-ink/50">
-                  {isAr ? 'إطلالة الحملة — ٠١' : 'Campaign look — 01'}
-                </p>
-                <Link
-                  href="/collections/evening-dresses"
-                  className="group inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-brand"
-                >
-                  {isAr ? 'اكتشفي التشكيلة' : 'Explore the edit'}
-                  <ArrowRight
-                    className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1"
-                    aria-hidden
-                  />
-                </Link>
-              </div>
             </motion.div>
           </div>
         </section>
 
         {/* ------------------------------------------------ MARQUEE */}
         <div className="overflow-hidden border-y border-brand-deep bg-brand py-4" aria-hidden>
-          <div className="us-marquee-track items-center gap-8 text-sm font-bold tracking-[0.25em] text-white">
-            {[...MARQUEE_WORDS, ...MARQUEE_WORDS].map((word, i) => (
+          <div className={`us-marquee-track items-center gap-8 text-sm font-bold ${isAr ? '' : 'tracking-[0.25em]'} text-white`}>
+            {[...marqueeWords, ...marqueeWords].map((word, i) => (
               <span key={i} className="flex items-center gap-8">
                 <span className={i % 2 === 1 ? 'text-dusty' : ''}>{word}</span>
                 <Sparkles className="h-4 w-4 text-white/40" aria-hidden />
@@ -522,14 +524,14 @@ export default function HomePage() {
                 <motion.div key={chapter.slug} variants={gridItem}>
                   <Link
                     href={chapter.slug}
-                    aria-label={chapter.name}
+                    aria-label={chapterName(chapter)}
                     className="us-tilt us-shine group block rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
                   >
                     <div className="relative aspect-[4/5] overflow-hidden rounded-none bg-brand-mist shadow-[0_24px_60px_-30px_rgba(0,0,0,0.45)] transition-shadow duration-500 group-hover:shadow-[0_36px_80px_-28px_rgba(0,0,0,0.55)]">
                       <Image
                         fill
                         src={chapter.fallbackImage}
-                        alt={chapter.name}
+                        alt={chapterName(chapter)}
                         sizes="(max-width: 1024px) 100vw, 33vw"
                         priority={false}
                         loading="lazy"
@@ -541,10 +543,10 @@ export default function HomePage() {
                       </span>
                       <div className="absolute inset-x-0 bottom-0 translate-y-0 p-6 transition-transform duration-500 sm:p-8">
                         <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-dusty">
-                          {chapter.tagline}
+                          {chapterTagline(chapter)}
                         </p>
                         <p className="mt-1 text-2xl font-medium tracking-tight text-white sm:text-3xl">
-                          {chapter.name}
+                          {chapterName(chapter)}
                         </p>
                         <span className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-bold text-black opacity-0 transition-all duration-500 group-hover:opacity-100">
                           {t('common.viewCollection')}
@@ -614,9 +616,9 @@ export default function HomePage() {
                     {t('home.featuredCollections').toUpperCase()} — 0{index + 1}
                   </p>
                   <h2 className="text-4xl font-medium tracking-tight sm:text-5xl">
-                    {chapter.name}
+                    {chapterName(chapter)}
                     <span className={`block text-lg font-semibold ${flip ? 'text-dusty' : 'text-ink/50'}`}>
-                      {chapter.tagline} · {chapterProducts.length}{' '}
+                      {chapterTagline(chapter)} · {chapterProducts.length}{' '}
                       {chapterProducts.length === 1
                         ? t('collection.piece')
                         : t('collection.pieces')}

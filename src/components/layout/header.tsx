@@ -127,14 +127,14 @@ export function Header({ locale, setLocale, cartCount, wishlistCount, t }: Heade
           transition={{ duration: 0.45, ease: 'easeOut' }}
         >
           <nav
-            aria-label="Top"
+            aria-label={t('common.mainNav')}
             className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:h-[4.25rem] sm:gap-6 lg:px-8"
           >
             {/* Mobile menu button */}
             <div className="flex flex-1 items-center sm:hidden">
               <button
                 type="button"
-                aria-label={mobileOpen ? t('common.close') : 'Menu'}
+                aria-label={mobileOpen ? t('common.close') : t('common.menu')}
                 aria-expanded={mobileOpen}
                 onClick={() => setMobileOpen((open) => !open)}
                 className="rounded-full p-2 text-brand transition-all duration-300 hover:rotate-90 hover:bg-brand-mist"
@@ -158,7 +158,7 @@ export function Header({ locale, setLocale, cartCount, wishlistCount, t }: Heade
             {/* Logo */}
             <Link
               href="/"
-              aria-label="LOLO FASHION — Home"
+              aria-label={`${t('common.brandName')} — ${t('common.home')}`}
               className="group flex shrink-0 items-center justify-center"
             >
               <span className="text-xl font-bold tracking-[0.28em] text-brand sm:text-2xl">
@@ -179,7 +179,7 @@ export function Header({ locale, setLocale, cartCount, wishlistCount, t }: Heade
                 type="button"
                 onClick={() => setLocale(locale === 'en' ? 'ar' : 'en')}
                 className="us-cta flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-brand hover:bg-brand-mist"
-                aria-label={locale === 'en' ? 'Switch to Arabic' : 'Switch to English'}
+                aria-label={locale === 'en' ? 'Switch to Arabic' : 'التبديل إلى الإنجليزية'}
               >
                 <Globe className="h-4 w-4" aria-hidden />
                 <span>{locale === 'en' ? 'عربي' : 'English'}</span>
@@ -230,7 +230,7 @@ export function Header({ locale, setLocale, cartCount, wishlistCount, t }: Heade
                 type="button"
                 onClick={() => setLocale(locale === 'en' ? 'ar' : 'en')}
                 className="rounded-full p-2 text-sm font-bold text-brand transition-colors hover:bg-brand-mist"
-                aria-label={locale === 'en' ? 'Switch to Arabic' : 'Switch to English'}
+                aria-label={locale === 'en' ? 'Switch to Arabic' : 'التبديل إلى الإنجليزية'}
               >
                 <Globe className="h-5 w-5" aria-hidden />
               </button>
@@ -273,13 +273,6 @@ export function Header({ locale, setLocale, cartCount, wishlistCount, t }: Heade
               {navItems.slice(5).map((item) => (
                 <DesktopNavItem key={item.label} item={item} isActive={isActive} compact />
               ))}
-              <Link
-                href="/shop?newArrivals=true"
-                className="my-1 ml-2 hidden items-center gap-1 rounded-full bg-brand px-4 py-1.5 text-xs font-bold text-white transition-transform duration-300 hover:scale-105 lg:inline-flex"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-dusty" aria-hidden />
-                {t('nav.newArrivals')}
-              </Link>
             </div>
           </div>
         </motion.header>
@@ -295,7 +288,7 @@ export function Header({ locale, setLocale, cartCount, wishlistCount, t }: Heade
               className="overflow-hidden border-t border-brand-line bg-white/95 backdrop-blur-xl sm:hidden"
             >
               <nav
-                aria-label="Mobile"
+                aria-label={t('common.menu')}
                 className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4"
               >
                 {navItems.map((item, i) => (
@@ -320,14 +313,6 @@ export function Header({ locale, setLocale, cartCount, wishlistCount, t }: Heade
                   >
                     <Search className="h-4 w-4" aria-hidden />
                     {t('common.search')}
-                  </Link>
-                  <Link
-                    href="/shop?newArrivals=true"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-full border-2 border-brand px-4 py-2.5 text-sm font-bold text-brand"
-                  >
-                    <Sparkles className="h-4 w-4" aria-hidden />
-                    {t('nav.newArrivals')}
                   </Link>
                 </div>
               </nav>

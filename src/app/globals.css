@@ -198,7 +198,12 @@ dt {
 
 [dir="rtl"] {
   direction: rtl;
-  text-align: right;
+}
+
+/* Arabic letters must join — disable letter-spacing utilities in RTL so
+   tracking-* classes don't break glyph connection. */
+[dir="rtl"] [class*="tracking-"] {
+  letter-spacing: normal;
 }
 
 [dir="rtl"] .space-x-2 > * + * {

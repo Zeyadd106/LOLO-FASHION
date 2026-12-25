@@ -15,11 +15,13 @@ interface SizeChart {
   rows: string[][]
 }
 
-const CHARTS: SizeChart[] = [
+const buildCharts = (isAr: boolean): SizeChart[] => [
   {
-    name: 'Evening Dresses',
-    note: 'Standard dress measurements — all in cm',
-    headers: ['Size', 'Bust (cm)', 'Waist (cm)', 'Hips (cm)'],
+    name: isAr ? 'فساتين السهرة' : 'Evening Dresses',
+    note: isAr ? 'مقاسات فستان القياسية — كل المقاسات بالسنتيمتر' : 'Standard dress measurements — all in cm',
+    headers: isAr
+      ? ['المقاس', 'الصدر (سم)', 'الخصر (سم)', 'الأرداف (سم)']
+      : ['Size', 'Bust (cm)', 'Waist (cm)', 'Hips (cm)'],
     rows: [
       ['XS', '80–84', '60–64', '86–90'],
       ['S', '85–89', '65–69', '91–95'],
@@ -35,6 +37,8 @@ export default function SizeGuidePage() {
   const { t } = useTranslation()
   const { cartCount } = useCart()
   const { wishlistCount } = useWishlist()
+  const isAr = locale === 'ar'
+  const CHARTS = buildCharts(isAr)
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -57,7 +61,7 @@ export default function SizeGuidePage() {
                 {t('sizeGuide.title')}
               </h1>
               <p className="mt-4 text-sm leading-relaxed text-ink/60 md:text-base">
-                Evening Dresses — all measurements in cm
+                {isAr ? 'فساتين السهرة — كل المقاسات بالسنتيمتر' : 'Evening Dresses — all measurements in cm'}
               </p>
             </div>
 
@@ -186,11 +190,7 @@ export default function SizeGuidePage() {
                 className="rounded-none border border-brand-line bg-white p-6 shadow-[0_18px_40px_-24px_rgb(0_0_0_0.18)] md:p-8"
               >
                 <p className="text-sm leading-relaxed text-ink/75">
-                  <span className="font-semibold text-ink">
-                    {t('sizeGuide.note')}
-                  </span>{' '}
-                  Measurements are approximate and may vary depending on the
-                  product.
+                  {t('sizeGuide.note')}
                 </p>
               </motion.div>
             </div>

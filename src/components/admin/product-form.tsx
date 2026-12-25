@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useEffect, useTransition } from 'react'
+import { useState, useCallback, useEffect, useMemo, useTransition } from 'react'
 import { useForm, useFieldArray, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -20,23 +20,37 @@ interface CategoryOption {
   slug: string
 }
 
-const productSchema = z.object({
-  name: z.string().min(2, 'Name is required'),
-  slug: z.string().min(2, 'Slug is required'),
-  description: z.string().min(10, 'Description is required'),
-  price: z.coerce.number().positive('Price must be positive'),
-  salePrice: z.coerce.number().nonnegative().optional().nullable(),
-  categoryId: z.string().min(1, 'Select a category'),
-  material: z.string().optional(),
-  fit: z.string().optional(),
-  careInstructions: z.string().optional(),
-  featured: z.boolean().default(false),
-  bestSeller: z.boolean().default(false),
-  newArrival: z.boolean().default(false),
-  active: z.boolean().default(true),
-})
+const buildProductSchema = (t: (key: string) => string) =>
+  z.object({
+    name: z.string().min(2, t('admin.errNameRequired')),
+    slug: z.string().min(2, t('admin.errSlugRequired')),
+    description: z.string().min(10, t('admin.errDescRequired')),
+    price: z.coerce.number().positive(t('admin.errPricePositive')),
+    salePrice: z.coerce.number().nonnegative().optional().nullable(),
+    categoryId: z.string().min(1, t('admin.errCategoryRequired')),
+    material: z.string().optional(),
+    fit: z.string().optional(),
+    careInstructions: z.string().optional(),
+    featured: z.boolean().default(false),
+    bestSeller: z.boolean().default(false),
+    newArrival: z.boolean().default(false),
+    active: z.boolean().default(true),
+  })
 
-type ProductFormValues = z.infer<typeof productSchema> & {
+type ProductFormValues = {
+  name: string
+  slug: string
+  description: string
+  price: number
+  salePrice?: number | null
+  categoryId: string
+  material?: string
+  fit?: string
+  careInstructions?: string
+  featured: boolean
+  bestSeller: boolean
+  newArrival: boolean
+  active: boolean
   images: {
     url: string
     cardUrl: string
@@ -100,7 +114,9 @@ interface ProductFormProps {
 }
 
 export function ProductForm({ mode, productId, initialProduct, onSuccess }: ProductFormProps) {
-  const { t } = useTranslation()
+  const { t, locale } = useTranslation()
+  const isAr = locale === 'ar'
+  const productSchema = useMemo(() => buildProductSchema(t), [t, isAr])
   const [isPending] = useTransition()
   const [categories, setCategories] = useState<CategoryOption[]>([])
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
@@ -274,7 +290,7 @@ export function ProductForm({ mode, productId, initialProduct, onSuccess }: Prod
             {mode === 'create' ? t('admin.createProduct') : t('admin.editProduct')}
           </h1>
           <p className="text-[#29232A]/60 text-sm">
-            {mode === 'create' ? t('admin.manageProducts') : 'Manage product details and image gallery.'}
+            {mode === 'create' ? t('admin.manageProducts') : t('admin.editProductDesc')}
           </p>
         </div>
         <Link href="/admin/products">
@@ -298,11 +314,11 @@ export function ProductForm({ mode, productId, initialProduct, onSuccess }: Prod
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
           <div className="md:col-span-2">
             <label className="block text-sm font-semibold mb-2 text-[#29232A]/80">
-              Product Name
+              {t('admin.productName')}
             </label>
             <Input
               {...register('name')}
-              placeholder="e.g. Red Evening Dress"
+              placeholder={isAr ? 'مثال: فستان سهرة أحمر' : 'e.g. Red Evening Dress'}
               className={cn('bg-[#54263D]/5 border-[#29232A]/20 focus:border-[#29232A]', errors.name && 'border-red-500')}
             />
             {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>}
@@ -310,7 +326,7 @@ export function ProductForm({ mode, productId, initialProduct, onSuccess }: Prod
 
           <div>
             <label className="block text-sm font-semibold mb-2 text-[#29232A]/80">
-              URL Slug
+              {t('admin.urlSlug')}
             </label>
             <Input
               {...register('slug')}
@@ -341,16 +357,16 @@ export function ProductForm({ mode, productId, initialProduct, onSuccess }: Prod
                 {...register('price')}
                 type="number"
                 placeholder="0"
-                className="pl-8 bg-[#54263D]/5 border-[#29232A]/20 focus:border-[#29232A]"
+                className="ps-9 bg-[#54263D]/5 border-[#29232A]/20 focus:border-[#29232A]"
               />
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#29232A]/40 text-sm">EGP</span>
+              <span className="absolute start-3 top-1/2 -translate-y-1/2 text-[#29232A]/40 text-sm">EGP</span>
             </div>
             {errors.price && <p className="mt-1 text-xs text-red-600">{errors.price.message}</p>}
           </div>
 
           <div>
             <label className="block text-sm font-semibold mb-2 text-[#29232A]/80">
-              {t('product.salePrice')} (optional)
+              {t('product.salePrice')} {t('admin.optional')}
             </label>
             <Input
               {...register('salePrice')}
@@ -363,7 +379,7 @@ export function ProductForm({ mode, productId, initialProduct, onSuccess }: Prod
 
           <div>
             <label className="block text-sm font-semibold mb-2 text-[#29232A]/80">
-              Category
+              {t('admin.category')}
             </label>
             <Select
               {...register('categoryId')}
@@ -374,17 +390,19 @@ export function ProductForm({ mode, productId, initialProduct, onSuccess }: Prod
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-sm font-semibold mb-2 text-[#29232A]/80">Material</label>
-            <Input {...register('material')} placeholder="e.g. 100% Cotton" className="bg-[#54263D]/5 border-[#29232A]/20" />
+            <label className="block text-sm font-semibold mb-2 text-[#29232A]/80">
+              {t('product.material')}
+            </label>
+            <Input {...register('material')} placeholder={isAr ? 'مثال: قطن ١٠٠٪' : 'e.g. 100% Cotton'} className="bg-[#54263D]/5 border-[#29232A]/20" />
           </div>
 
           <div>
-            <label className="block text-sm font-semibold mb-2 text-[#29232A]/80">Fit</label>
-            <Input {...register('fit')} placeholder="e.g. Classic Fit" className="bg-[#54263D]/5 border-[#29232A]/20" />
+            <label className="block text-sm font-semibold mb-2 text-[#29232A]/80">{t('product.fit')}</label>
+            <Input {...register('fit')} placeholder={isAr ? 'مثال: قصّة كلاسيكية' : 'e.g. Classic Fit'} className="bg-[#54263D]/5 border-[#29232A]/20" />
           </div>
 
           <div>
-            <label className="block text-sm font-semibold mb-2 text-[#29232A]/80">Care Instructions</label>
+            <label className="block text-sm font-semibold mb-2 text-[#29232A]/80">{t('product.careInstructions')}</label>
             <Input {...register('careInstructions')} className="bg-[#54263D]/5 border-[#29232A]/20" />
           </div>
         </div>
@@ -413,8 +431,8 @@ export function ProductForm({ mode, productId, initialProduct, onSuccess }: Prod
         {/* Image Gallery */}
         <section className="border border-[#29232A]/10 rounded-xl p-6 bg-[#F8EFF0]/60">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-sm">{t('admin.productImages') ?? 'Product Images'}</h3>
-            <p className="text-xs text-[#29232A]/50">First image = primary (shown on cards)</p>
+            <h3 className="font-semibold text-sm">{t('admin.productImages')}</h3>
+            <p className="text-xs text-[#29232A]/50">{t('admin.primaryImageHint')}</p>
           </div>
 
           <div className="space-y-3">
@@ -429,19 +447,19 @@ export function ProductForm({ mode, productId, initialProduct, onSuccess }: Prod
                     {field.url ? (
                       <Image
                         src={field.url}
-                        alt={field.alt || 'Product'}
+                        alt={field.alt || (isAr ? 'المنتج' : 'Product')}
                         fill
                         className="object-cover"
                         sizes="96px"
                       />
                     ) : (
                       <div className="h-full w-full flex items-center justify-center text-[#29232A]/30 text-[10px]">
-                        No image
+                        {t('common.noImage')}
                       </div>
                     )}
                     {isFirst && (
                       <span className="absolute top-1 start-1 z-10 rounded-full bg-[#54263D] text-white text-[10px] px-1.5 py-0.5 font-bold uppercase">
-                        Primary
+                        {t('admin.primary')}
                       </span>
                     )}
                   </div>
@@ -450,24 +468,24 @@ export function ProductForm({ mode, productId, initialProduct, onSuccess }: Prod
                     <div className="grid grid-cols-2 gap-2">
                       <Input
                         {...register(`images.${index}.url`)}
-                        placeholder="Gallery image URL"
+                        placeholder={t('admin.galleryImageUrl')}
                         className="text-xs bg-[#54263D]/5 border-[#29232A]/20 p-2"
                       />
                       <Input
                         {...register(`images.${index}.cardUrl`)}
-                        placeholder="Card image URL"
+                        placeholder={t('admin.cardImageUrl')}
                         className="text-xs bg-[#54263D]/5 border-[#29232A]/20 p-2"
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <Input
                         {...register(`images.${index}.thumbUrl`)}
-                        placeholder="Thumbnail URL"
+                        placeholder={t('admin.thumbImageUrl')}
                         className="text-xs bg-[#54263D]/5 border-[#29232A]/20 p-2"
                       />
                       <Input
                         {...register(`images.${index}.alt`)}
-                        placeholder="Alt text"
+                        placeholder={t('admin.altText')}
                         className="text-xs bg-[#54263D]/5 border-[#29232A]/20 p-2"
                       />
                     </div>
@@ -479,7 +497,7 @@ export function ProductForm({ mode, productId, initialProduct, onSuccess }: Prod
                         type="button"
                         onClick={() => moveImage(index, index - 1)}
                         className="p-1.5 hover:bg-[#54263D]/10 rounded transition-colors"
-                        aria-label="Move up"
+                        aria-label={t('admin.moveUp')}
                       >
                         <ArrowUp className="h-3 w-3 text-[#29232A]/60" />
                       </button>
@@ -489,7 +507,7 @@ export function ProductForm({ mode, productId, initialProduct, onSuccess }: Prod
                         type="button"
                         onClick={() => moveImage(index, index + 1)}
                         className="p-1.5 hover:bg-[#54263D]/10 rounded transition-colors"
-                        aria-label="Move down"
+                        aria-label={t('admin.moveDown')}
                       >
                         <ArrowDown className="h-3 w-3 text-[#29232A]/60" />
                       </button>
@@ -498,7 +516,7 @@ export function ProductForm({ mode, productId, initialProduct, onSuccess }: Prod
                       type="button"
                       onClick={() => removeImage(index)}
                       className="p-1.5 hover:bg-[#54263D]/10 rounded text-red-600 transition-colors"
-                      aria-label="Remove image"
+                      aria-label={t('admin.removeImage')}
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>
@@ -507,7 +525,7 @@ export function ProductForm({ mode, productId, initialProduct, onSuccess }: Prod
               )
             })}
             {imageFields.length === 0 && (
-              <p className="text-xs text-[#29232A]/50 text-center py-4">No images added yet.</p>
+              <p className="text-xs text-[#29232A]/50 text-center py-4">{t('admin.noImages')}</p>
             )}
           </div>
 
@@ -519,7 +537,7 @@ export function ProductForm({ mode, productId, initialProduct, onSuccess }: Prod
               onClick={addBlankImage}
               className="text-xs px-3 py-2"
             >
-              <Plus className="h-3 w-3 mr-1.5" /> {t('admin.addImage') ?? 'Add Image'}
+              <Plus className="h-3 w-3 me-1.5 rtl:-scale-x-100" /> {t('admin.addImage')}
             </Button>
           </div>
         </section>
@@ -527,8 +545,8 @@ export function ProductForm({ mode, productId, initialProduct, onSuccess }: Prod
         {/* Variants */}
         <section className="border border-[#29232A]/10 rounded-xl p-6 bg-[#F8EFF0]/60">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-sm">Sizes & Colours (Variants)</h3>
-            <p className="text-xs text-[#29232A]/50">One row per size × colour combination.</p>
+            <h3 className="font-semibold text-sm">{t('admin.sizesColours')}</h3>
+            <p className="text-xs text-[#29232A]/50">{t('admin.variantHint')}</p>
           </div>
 
           <div className="space-y-2">
@@ -536,32 +554,32 @@ export function ProductForm({ mode, productId, initialProduct, onSuccess }: Prod
               <div key={field.id} className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
                 <Input
                   {...register(`variants.${index}.size`)}
-                  placeholder="Size"
+                  placeholder={t('product.size')}
                   className="text-xs bg-[#54263D]/5 border-[#29232A]/20 p-2"
                 />
                 <Input
                   {...register(`variants.${index}.color`)}
-                  placeholder="Colour"
+                  placeholder={t('admin.colour')}
                   className="text-xs bg-[#54263D]/5 border-[#29232A]/20 p-2"
                 />
                 <Input
                   {...register(`variants.${index}.stock`)}
                   type="number"
-                  placeholder="Stock"
+                  placeholder={t('admin.stock')}
                   className="text-xs bg-[#54263D]/5 border-[#29232A]/20 p-2"
                 />
                 <button
                   type="button"
                   onClick={() => removeVariant(index)}
                   className="p-1.5 hover:bg-[#54263D]/10 rounded text-red-600"
-                  aria-label="Remove variant"
+                  aria-label={t('admin.removeVariant')}
                 >
                   <Trash2 className="h-3 w-3" />
                 </button>
               </div>
             ))}
             {variantFields.length === 0 && (
-              <p className="text-xs text-[#29232A]/50 text-center py-4">No variants added yet.</p>
+              <p className="text-xs text-[#29232A]/50 text-center py-4">{t('admin.noVariants')}</p>
             )}
           </div>
 
@@ -573,7 +591,7 @@ export function ProductForm({ mode, productId, initialProduct, onSuccess }: Prod
               onClick={addBlankVariant}
               className="text-xs px-3 py-2"
             >
-              <Plus className="h-3 w-3 mr-1.5" /> Add Variant
+              <Plus className="h-3 w-3 me-1.5 rtl:-scale-x-100" /> {t('admin.addVariant')}
             </Button>
           </div>
         </section>
@@ -584,7 +602,7 @@ export function ProductForm({ mode, productId, initialProduct, onSuccess }: Prod
             disabled={isPending}
             className="bg-[#54263D] text-white hover:bg-[#3B1C2B] px-8"
           >
-            {isPending ? 'Saving...' : mode === 'create' ? t('admin.addProduct') : 'Save Changes'}
+            {isPending ? t('admin.saving') : mode === 'create' ? t('admin.addProduct') : t('admin.saveChanges')}
           </Button>
         </div>
       </form>

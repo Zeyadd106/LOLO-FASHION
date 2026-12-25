@@ -32,6 +32,8 @@ interface TrackedOrder {
   total: number
   city: string
   paymentMethod: string
+  depositStatus?: string
+  deliveryMethod?: string
   createdAt: string
 }
 
@@ -261,6 +263,7 @@ function TrackContent() {
                         <motion.div whileFocus={{ scale: 1.01 }} transition={{ duration: 0.2 }}>
                           <Input
                             id="orderNumber"
+                            dir="ltr"
                             value={orderNumber}
                             onChange={(event) =>
                               setOrderNumber(event.target.value)
@@ -283,6 +286,7 @@ function TrackContent() {
                           <Input
                             id="phone"
                             type="tel"
+                            dir="ltr"
                             value={phone}
                             onChange={(event) => setPhone(event.target.value)}
                             required
@@ -376,7 +380,7 @@ function TrackContent() {
                                 whileHover={{ scale: 1.02 }}
                               >
                                 <Package className="h-5 w-5 text-brand" />
-                                {order.orderNumber}
+                                <span dir="ltr">{order.orderNumber}</span>
                               </motion.span>
                               <motion.span
                                 className="rounded-full bg-gradient-to-r from-brand to-brand/80 px-3 py-1 text-sm font-bold text-white shadow-lg shadow-brand/30"
@@ -392,6 +396,31 @@ function TrackContent() {
                                 {statusLabel(order.status)}
                               </motion.span>
                             </CardTitle>
+                            {order.depositStatus === 'PENDING' && order.status === 'NEW' && (
+                              <motion.p
+                                initial={{ opacity: 0, y: 6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ delay: 0.35 }}
+                                className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800"
+                              >
+                                <Clock className="h-3 w-3" />
+                                {locale === 'ar'
+                                  ? 'في انتظار مراجعة العربون — هيتأكد طلبك بعد التحقق من التحويل'
+                                  : 'Pending deposit verification — your order will be confirmed once we verify the transfer'}
+                              </motion.p>
+                            )}
+                            {order.depositStatus === 'REJECTED' && (
+                              <motion.p
+                                initial={{ opacity: 0, y: 6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ delay: 0.35 }}
+                                className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-700"
+                              >
+                                {locale === 'ar'
+                                  ? 'العربون محتاج مراجعة — تواصل معانا'
+                                  : 'Deposit needs review — please contact us'}
+                              </motion.p>
+                            )}
                             <motion.p
                               className="mt-2 flex items-center gap-2 text-xs text-ink/50"
                               initial={{ opacity: 0 }}
@@ -560,6 +589,7 @@ function TrackContent() {
                             >
                               <span className="font-bold text-ink">{t('track.total')}</span>
                               <motion.span
+                                dir="ltr"
                                 className="font-extrabold bg-gradient-to-r from-brand to-brand/80 bg-clip-text text-transparent"
                                 initial={{ scale: 0.8 }}
                                 animate={{ scale: 1 }}

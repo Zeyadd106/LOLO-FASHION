@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight, Maximize, Minimize } from 'lucide-react'
 import type { ProductImage } from '@/types'
+import { useLocale } from '@/hooks/use-locale'
 
 interface ProductGalleryProps {
   images: ProductImage[]
@@ -20,6 +21,8 @@ interface ProductGalleryProps {
  * - Images are lazy-loaded except for the first one.
  */
 export function ProductGallery({ images, className }: ProductGalleryProps) {
+  const { locale } = useLocale()
+  const isAr = locale === 'ar'
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [zoomed, setZoomed] = useState(false)
   const touchStartX = useRef(0)
@@ -66,7 +69,7 @@ export function ProductGallery({ images, className }: ProductGalleryProps) {
       <div
         className={`flex aspect-[4/5] w-full items-center justify-center rounded-none bg-brand-mist text-sm text-ink/40 ${className ?? ''}`}
       >
-        No image
+        {isAr ? 'لا توجد صورة' : 'No image'}
       </div>
     )
   }
@@ -82,7 +85,7 @@ export function ProductGallery({ images, className }: ProductGalleryProps) {
         <Image
           fill
           src={image.url}
-          alt={image.alt || 'Product'}
+          alt={image.alt || (isAr ? 'المنتج' : 'Product')}
           sizes="(max-width: 768px) 100vw, 600px"
           priority
           className="object-cover"
@@ -91,7 +94,7 @@ export function ProductGallery({ images, className }: ProductGalleryProps) {
         {zoomed && (
           <button
             type="button"
-            aria-label="Close zoom"
+            aria-label={isAr ? 'إغلاق التكبير' : 'Close zoom'}
             onClick={() => setZoomed(false)}
             className="absolute end-3 top-3 z-50 rounded-full bg-white p-2.5 text-brand shadow-md transition-colors hover:bg-brand-mist"
           >
@@ -103,23 +106,23 @@ export function ProductGallery({ images, className }: ProductGalleryProps) {
           <>
             <button
               type="button"
-              aria-label="Previous image"
+              aria-label={isAr ? 'الصورة السابقة' : 'Previous image'}
               onClick={handlePrevious}
               className="absolute start-3 top-1/2 z-30 -translate-y-1/2 rounded-full bg-white/95 p-2.5 text-brand opacity-0 shadow-md backdrop-blur transition-all hover:bg-white group-hover:opacity-100 sm:opacity-100"
             >
-              <ChevronLeft className="h-5 w-5" />
+              <ChevronLeft className="h-5 w-5 rtl:-scale-x-100" />
             </button>
             <button
               type="button"
-              aria-label="Next image"
+              aria-label={isAr ? 'الصورة التالية' : 'Next image'}
               onClick={handleNext}
               className="absolute end-3 top-1/2 z-30 -translate-y-1/2 rounded-full bg-white/95 p-2.5 text-brand opacity-0 shadow-md backdrop-blur transition-all hover:bg-white group-hover:opacity-100 sm:opacity-100"
             >
-              <ChevronRight className="h-5 w-5" />
+              <ChevronRight className="h-5 w-5 rtl:-scale-x-100" />
             </button>
             <button
               type="button"
-              aria-label="Zoom image"
+              aria-label={isAr ? 'تكبير الصورة' : 'Zoom image'}
               onClick={() => setZoomed(true)}
               className="absolute end-3 bottom-3 z-30 rounded-full bg-white/95 p-2.5 text-brand shadow-md backdrop-blur transition-all hover:bg-white"
             >
@@ -137,7 +140,7 @@ export function ProductGallery({ images, className }: ProductGalleryProps) {
               <button
                 key={img.id}
                 type="button"
-                aria-label={img.alt || `Image ${index + 1}`}
+                aria-label={img.alt || (isAr ? `صورة ${index + 1}` : `Image ${index + 1}`)}
                 aria-pressed={active}
                 onClick={() => setSelectedIndex(index)}
                 className={`h-16 w-24 flex-shrink-0 overflow-hidden rounded-none border-2 transition-all duration-200 ${
@@ -149,7 +152,7 @@ export function ProductGallery({ images, className }: ProductGalleryProps) {
                 <Image
                   fill
                   src={img.thumbUrl ?? img.url}
-                  alt={img.alt || `Image ${index + 1}`}
+                  alt={img.alt || (isAr ? `صورة ${index + 1}` : `Image ${index + 1}`)}
                   sizes="96px"
                   loading="lazy"
                   className="object-cover"
@@ -172,7 +175,7 @@ export function ProductGallery({ images, className }: ProductGalleryProps) {
             <Image
               fill
               src={image.url}
-              alt={image.alt || 'Product'}
+              alt={image.alt || (isAr ? 'المنتج' : 'Product')}
               sizes="100vw"
               className="object-contain"
             />

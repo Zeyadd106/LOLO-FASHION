@@ -4,6 +4,7 @@ import "./globals.css";
 import "@/styles/home.css";
 import { LocaleProvider } from "@/hooks/use-locale";
 import { logEnvValidation } from "@/lib/env-validation";
+import { WhatsAppFloat } from "@/components/WhatsAppFloat";
 
 // Single brand font (Cairo, latin + arabic) — same approach as Van-Graph.
 const cairo = Cairo({
@@ -38,10 +39,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   }
 
   return (
-    <html lang="en" className={`${cairo.variable} antialiased`}>
+    <html lang="ar" dir="rtl" className={`${cairo.variable} antialiased`}>
       <body className="min-h-screen flex flex-col font-sans">
+        {/* Set lang/dir from saved locale before first paint to avoid RTL/LTR flash */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var l=localStorage.getItem('locale');if(l==='en'){document.documentElement.lang='en';document.documentElement.dir='ltr'}}catch(e){}`,
+          }}
+        />
         <LocaleProvider>
           {children}
+          <WhatsAppFloat />
         </LocaleProvider>
       </body>
     </html>

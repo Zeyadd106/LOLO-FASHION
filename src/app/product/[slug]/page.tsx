@@ -9,6 +9,7 @@ import { Header } from '@/components/layout/header'
 import { Footer } from '@/components/layout/footer'
 import { ProductCard } from '@/components/product/product-card'
 import { ReviewsSection } from '@/components/product/reviews'
+import { SizeGuideModal } from '@/components/product/size-guide-modal'
 import { useLocale } from '@/hooks/use-locale'
 import { useTranslation } from '@/hooks/use-translation'
 import { useCart } from '@/hooks/use-cart'
@@ -16,8 +17,10 @@ import { useWishlist } from '@/hooks/use-wishlist'
 import type { Product } from '@/types'
 import {
   ArrowRight,
+  Banknote,
   Check,
   ChevronDown,
+  Copy,
   Flame,
   Heart,
   Minus,
@@ -28,7 +31,9 @@ import {
   ShoppingBag,
   Star,
   Truck,
+  Zap,
 } from 'lucide-react'
+import { siteConfig } from '@/lib/site'
 
 /* ---------------------------------------------------------------------------
  * Product page — cinematic buy experience (serves every product, including
@@ -148,6 +153,9 @@ export default function ProductPage() {
   const [selectedSize, setSelectedSize] = useState('')
   const [selectedImage, setSelectedImage] = useState(0)
   const [quantity, setQuantity] = useState(1)
+  const [deliveryMethod, setDeliveryMethod] = useState<'STANDARD' | 'EXPRESS'>('STANDARD')
+  const [customNotes, setCustomNotes] = useState('')
+  const [showSizeGuide, setShowSizeGuide] = useState(false)
   const [justAdded, setJustAdded] = useState(false)
   const [showBar, setShowBar] = useState(false)
   const [rating, setRating] = useState<RatingSummary | null>(null)
@@ -315,6 +323,8 @@ export default function ProductPage() {
       image: product.images[0]?.url ?? '',
       size: selectedSize,
       color: selectedColor,
+      customNotes: customNotes.trim() || undefined,
+      deliveryMethod,
       quantity,
       unitPrice: unit,
       totalPrice: quantity * unit,
@@ -424,8 +434,8 @@ export default function ProductPage() {
       body: (
         <p className="text-sm leading-relaxed text-ink/75">
           {isAr
-            ? 'التوصيل خلال ٢-٥ أيام عمل لأي مكان في مصر، والدفع كاش عند الاستلام. فريقنا بيتصل بيك للتأكيد خلال ٢٤ ساعة.'
-            : 'Delivery in 2–5 business days anywhere in Egypt. Cash on delivery — our team calls to confirm within 24 hours.'}
+            ? `توصيل عادي خلال ١٠–١٥ يوم أو سريع خلال ٣–٥ أيام (+${format(siteConfig.ordering.expressFee)}). يتطلب تأكيد الطلب عربون ${format(siteConfig.ordering.deposit)} عبر فودافون كاش أو إنستاباي.`
+            : `Standard delivery in 10–15 days or express in 3–5 days (+${format(siteConfig.ordering.expressFee)}). A ${format(siteConfig.ordering.deposit)} deposit via Vodafone Cash or InstaPay confirms your order.`}
         </p>
       ),
     },
@@ -450,7 +460,7 @@ export default function ProductPage() {
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           {/* Breadcrumb */}
           <motion.nav
-            aria-label="Breadcrumb"
+            aria-label={t('common.breadcrumb')}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: 'easeOut' }}
@@ -604,12 +614,13 @@ export default function ProductPage() {
                       exit={{ opacity: 0, y: -8 }}
                       transition={{ duration: 0.3 }}
                       className="text-4xl font-bold tracking-tight text-brand"
+                      dir="ltr"
                     >
                       {format(product.salePrice ?? product.price)}
                     </motion.span>
                   </AnimatePresence>
                   {isOnSale && (
-                    <span className="text-lg text-ink/40 line-through">{format(product.price)}</span>
+                    <span className="text-lg text-ink/40 line-through" dir="ltr">{format(product.price)}</span>
                   )}
                 </div>
                 <p className={`mt-2 flex items-center gap-1.5 text-[13px] font-bold ${isOutOfStock ? 'text-red-600' : isLowStock ? 'text-rosewood' : 'text-green-700'}`}>
@@ -632,16 +643,56 @@ export default function ProductPage() {
                   {product.description}
                 </p>
 
+                {/* Color */}
+                {product.variantsByColor.length > 0 && (
+                  <div className="mt-6">
+                    <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-ink/60">
+                      {isAr ? 'لون الفستان' : 'Dress color'}
+                    </p>
+                    <div className="flex flex-wrap gap-2.5">
+                      {product.variantsByColor.map((variant) => {
+                        const selected = selectedColor === variant.colorName
+                        return (
+                          <button
+                            key={variant.id}
+                            type="button"
+                            aria-pressed={selected}
+                            disabled={!variant.available}
+                            onClick={() => handleSelectColor(variant.colorName)}
+                            className={`flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-bold transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-40 ${
+                              selected
+                                ? 'border-brand-deep bg-brand text-white'
+                                : 'border-brand-line bg-white text-ink hover:border-brand-deep'
+                            }`}
+                          >
+                            <span
+                              aria-hidden
+                              className="h-4 w-4 rounded-full border border-black/10"
+                              style={{ backgroundColor: variant.colorCode ?? '#D9A6A0' }}
+                            />
+                            {variant.colorName}
+                            {selected && <Check className="h-3.5 w-3.5" aria-hidden />}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {/* Size */}
                 <div className="mt-6">
                   <div className="mb-3 flex items-center justify-between">
                     <p className="text-xs font-bold uppercase tracking-[0.18em] text-ink/60">
                       {t('product.size')}
                     </p>
-                    <Link href="/size-guide" className="flex items-center gap-1 text-xs font-bold text-ink/60 underline-offset-4 hover:text-ink hover:underline">
+                    <button
+                      type="button"
+                      onClick={() => setShowSizeGuide(true)}
+                      className="flex items-center gap-1.5 rounded-full border border-brand-deep px-3.5 py-1.5 text-xs font-bold text-brand transition-colors hover:bg-brand hover:text-white"
+                    >
                       <Ruler className="h-3.5 w-3.5" aria-hidden />
-                      {t('sizeGuide.title')}
-                    </Link>
+                      {isAr ? 'دليل المقاسات — اعرف مقاسك' : 'Size Guide – Find My Size'}
+                    </button>
                   </div>
                   <div className="grid grid-cols-5 gap-2.5">
                     {sizesForColor.map(({ size, stock }) => {
@@ -680,6 +731,163 @@ export default function ProductPage() {
                       {t('product.weightRecommendation')}: {selectedVariant.weightMin}–{selectedVariant.weightMax} {isAr ? 'كجم' : 'kg'}
                     </p>
                   )}
+                </div>
+
+                {/* Delivery method */}
+                <div className="mt-6">
+                  <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-ink/60">
+                    {isAr ? 'طريقة التوصيل' : 'Delivery method'}
+                  </p>
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {(
+                      [
+                        {
+                          id: 'STANDARD' as const,
+                          Icon: Truck,
+                          title: isAr ? 'توصيل عادي' : 'Standard Delivery',
+                          meta: isAr ? '١٠–١٥ يوم' : '10–15 Days',
+                          note: isAr
+                            ? 'رسوم التوصيل تُحسب منفصلة ومش مشمولة في سعر المنتج أو العربون.'
+                            : 'Delivery fees are calculated separately and are not included in the product price or deposit.',
+                        },
+                        {
+                          id: 'EXPRESS' as const,
+                          Icon: Zap,
+                          title: isAr ? 'توصيل سريع' : 'Express Delivery',
+                          meta: isAr ? '٣–٥ أيام' : '3–5 Days',
+                          note: isAr
+                            ? `رسوم التوصيل السريع الإضافية: ${format(siteConfig.ordering.expressFee)} ج.م`
+                            : `Additional Express Delivery Fee: ${format(siteConfig.ordering.expressFee)}`,
+                        },
+                      ]
+                    ).map(({ id, Icon, title, meta, note }) => {
+                      const selected = deliveryMethod === id
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => setDeliveryMethod(id)}
+                          className={`rounded-none border p-4 text-start transition-all duration-300 ${
+                            selected
+                              ? 'border-brand-deep bg-brand text-white shadow-[0_16px_36px_-18px_rgba(59,28,43,0.6)]'
+                              : 'border-brand-line bg-white text-ink hover:border-brand-deep'
+                          }`}
+                        >
+                          <span className="flex items-center justify-between">
+                            <Icon className="h-5 w-5" aria-hidden />
+                            {selected && <Check className="h-4 w-4" aria-hidden />}
+                          </span>
+                          <span className="mt-2 block text-sm font-bold">{title}</span>
+                          <span className={`mt-0.5 block text-xs font-semibold ${selected ? 'text-white/70' : 'text-ink/55'}`}>
+                            {meta}
+                          </span>
+                          <span className={`mt-1.5 block text-[11px] leading-relaxed ${selected ? 'text-white/70' : 'text-ink/50'}`}>
+                            {note}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {/* Customization requests */}
+                <div className="mt-6">
+                  <label
+                    htmlFor="custom-notes"
+                    className="mb-2 block text-xs font-bold uppercase tracking-[0.18em] text-ink/60"
+                  >
+                    {isAr ? 'طلبات تخصيص إضافية' : 'Additional Customization Requests'}
+                  </label>
+                  <textarea
+                    id="custom-notes"
+                    value={customNotes}
+                    onChange={(e) => setCustomNotes(e.target.value.slice(0, 500))}
+                    rows={3}
+                    maxLength={500}
+                    placeholder={
+                      isAr
+                        ? 'قولينا لو محتاجين أي تعديلات خاصة أو تخصيصات إضافية للفستان...'
+                        : 'Tell us if you need any special adjustments or customizations for your dress...'
+                    }
+                    className="w-full resize-none rounded-none border border-brand-line bg-white px-4 py-3 text-sm text-ink placeholder:text-ink/35 focus:border-brand-deep focus:outline-none"
+                  />
+                  <p className="mt-1 text-end text-[11px] text-ink/40">{customNotes.length}/500</p>
+                </div>
+
+                {/* Deposit & payment */}
+                <div className="mt-6 rounded-none border border-brand-line bg-brand-mist/50 p-5">
+                  <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-ink/60">
+                    <Banknote className="h-4 w-4" aria-hidden />
+                    {isAr ? 'العربون وطريقة الدفع' : 'Deposit & payment'}
+                  </p>
+                  <p className="mt-2.5 text-sm leading-relaxed text-ink/75">
+                    {isAr
+                      ? `عشان نأكد طلبك، مطلوب عربون ${format(siteConfig.ordering.deposit)}. المبلغ بيتخصم من سعر المنتج، ورسوم التوصيل بتتحسب منفصلة.`
+                      : `To confirm your order, a deposit of ${format(siteConfig.ordering.deposit)} is required. This amount will be deducted from your total product price. Delivery fees are calculated separately.`}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold">
+                    <span className="flex items-center gap-1.5 rounded-full border border-brand-line bg-white px-3 py-1.5">
+                      <Copy className="h-3.5 w-3.5 text-rosewood" aria-hidden />
+                      {isAr ? 'فودافون كاش' : 'Vodafone Cash'} · <span dir="ltr">{siteConfig.ordering.paymentNumber}</span>
+                    </span>
+                    <span className="flex items-center gap-1.5 rounded-full border border-brand-line bg-white px-3 py-1.5">
+                      <Copy className="h-3.5 w-3.5 text-rosewood" aria-hidden />
+                      InstaPay · <span dir="ltr">{siteConfig.ordering.paymentNumber}</span>
+                    </span>
+                  </div>
+
+                  {/* Order estimate */}
+                  <div className="mt-4 space-y-1.5 border-t border-brand-line pt-3.5 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-ink/55">
+                        {isAr ? 'سعر المنتج' : 'Product price'}
+                      </span>
+                      <span className="font-bold" dir="ltr">
+                        {format((product.salePrice ?? product.price) * quantity)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-ink/55">
+                        {isAr ? 'العربون المطلوب' : 'Deposit required'}
+                      </span>
+                      <span className="font-bold" dir="ltr">{format(siteConfig.ordering.deposit)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-ink/55">
+                        {isAr ? 'الرصيد المتبقي من سعر المنتج' : 'Remaining product balance'}
+                      </span>
+                      <span className="font-bold" dir="ltr">
+                        {format(Math.max(0, (product.salePrice ?? product.price) * quantity - siteConfig.ordering.deposit))}
+                      </span>
+                    </div>
+                    {deliveryMethod === 'EXPRESS' && (
+                      <div className="flex justify-between">
+                        <span className="text-ink/55">
+                          {isAr ? 'رسوم التوصيل السريع' : 'Express delivery fee'}
+                        </span>
+                        <span className="font-bold" dir="ltr">+{format(siteConfig.ordering.expressFee)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between border-t border-brand-line pt-2">
+                      <span className="font-bold">
+                        {isAr ? 'الإجمالي التقديري' : 'Final estimated total'}
+                      </span>
+                      <span className="font-bold text-brand" dir="ltr">
+                        {format(
+                          (product.salePrice ?? product.price) * quantity +
+                            (deliveryMethod === 'EXPRESS' ? siteConfig.ordering.expressFee : 0)
+                        )}
+                      </span>
+                    </div>
+                    {deliveryMethod === 'STANDARD' && (
+                      <p className="pt-1 text-[11px] text-ink/50">
+                        {isAr
+                          ? 'رسوم التوصيل العادي تُؤكَّد لاحقاً ومش مشمولة في الإجمالي.'
+                          : 'Standard delivery fee is confirmed separately and not included in the total.'}
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 {/* Quantity + CTA */}
@@ -744,8 +952,8 @@ export default function ProductPage() {
                 {/* Trust */}
                 <div className="mt-6 grid grid-cols-3 gap-2 rounded-none border border-brand-line bg-brand-mist/40 p-4 text-center">
                   {[
-                    { Icon: Truck, label: isAr ? 'دفع عند الاستلام' : 'Cash on delivery' },
-                    { Icon: ShieldCheck, label: isAr ? 'تأكيد خلال ٢٤ ساعة' : 'Confirmed in 24h' },
+                    { Icon: Banknote, label: isAr ? `عربون ${format(siteConfig.ordering.deposit)}` : `${format(siteConfig.ordering.deposit)} deposit` },
+                    { Icon: ShieldCheck, label: isAr ? 'تأكيد بعد مراجعة الدفع' : 'Confirmed after payment review' },
                     { Icon: RefreshCcw, label: isAr ? 'استبدال ١٤ يوم' : '14-day exchange' },
                   ].map(({ Icon, label }) => (
                     <div key={label} className="flex flex-col items-center gap-1.5">
@@ -853,6 +1061,20 @@ export default function ProductPage() {
         </div>
       </main>
 
+      {/* Smart size guide */}
+      <SizeGuideModal
+        open={showSizeGuide}
+        onClose={() => setShowSizeGuide(false)}
+        availableSizes={sizesForColor.filter((s) => s.stock > 0).map((s) => s.size)}
+        isAr={isAr}
+        onSelect={(size) => {
+          if (sizesForColor.some((s) => s.size === size)) {
+            handleSelectSize(size)
+            setQuantity(1)
+          }
+        }}
+      />
+
       {/* Sticky mobile buy bar */}
       <AnimatePresence>
         {showBar && !loading && (
@@ -866,7 +1088,7 @@ export default function ProductPage() {
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold">{product.name}</p>
-                <p className="text-sm font-bold text-brand">
+                <p className="text-sm font-bold text-brand" dir="ltr">
                   {format(product.salePrice ?? product.price)}
                   <span className="ms-2 text-xs font-semibold text-ink/50">
                     {selectedSize || '—'}

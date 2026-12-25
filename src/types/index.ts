@@ -86,6 +86,12 @@ export interface Order {
   notes: string | null
     paymentMethod: string
     status: string
+    deliveryMethod?: string
+    expressFee?: number
+    depositAmount?: number
+    depositStatus?: string
+    transactionRef?: string | null
+    paymentScreenshot?: string | null
     subtotal: number
     voucherCode: string | null
     discountAmount: number
@@ -101,6 +107,8 @@ export interface OrderItem {  id: string
   productName: string
   size: string
   color: string
+  customNotes?: string | null
+  deliveryMethod?: string
   quantity: number
   unitPrice: number
   totalPrice: number
@@ -114,6 +122,8 @@ export interface CartItem {
   image: string
   size: string
   color: string
+  customNotes?: string
+  deliveryMethod?: 'STANDARD' | 'EXPRESS'
   quantity: number
   unitPrice: number
   totalPrice: number

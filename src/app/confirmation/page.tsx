@@ -215,7 +215,7 @@ function ConfirmationContent() {
                   <span className="block text-[11px] font-bold uppercase tracking-[0.22em] text-white/50">
                     {t('confirmation.orderNumber')}
                   </span>
-                  <span className="mt-1 block text-2xl font-extrabold tracking-wider text-dusty">
+                  <span dir="ltr" className="mt-1 block text-2xl font-extrabold tracking-wider text-dusty">
                     {orderNumber}
                   </span>
                 </span>

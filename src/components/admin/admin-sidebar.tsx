@@ -65,7 +65,7 @@ export function AdminSidebar({ currentAdmin, locale, setLocale, t }: AdminSideba
       `}
       >
         <div className="mb-8">
-          <Link href="/" aria-label="LOLO FASHION - Home" className="inline-block">
+          <Link href="/" aria-label={`${t('common.brandName')} - ${t('common.home')}`} className="inline-block">
             <span className="text-lg font-bold tracking-[0.25em] text-white">
               LOLO<span className="text-[#D9A6A0]">FASHION</span>
             </span>
@@ -106,7 +106,7 @@ export function AdminSidebar({ currentAdmin, locale, setLocale, t }: AdminSideba
         <div className="border-t border-white/10 pt-6 mt-4">
           <div className="mb-4">
             <p className="text-sm font-medium">{currentAdmin.name}</p>
-            <p className="text-xs text-white/50">{currentAdmin.email}</p>
+            <p className="text-xs text-white/50" dir="ltr">{currentAdmin.email}</p>
           </div>
           <button
             onClick={handleLogout}

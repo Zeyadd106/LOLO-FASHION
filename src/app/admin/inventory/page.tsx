@@ -121,7 +121,7 @@ export default function AdminInventoryPage() {
 
     const stock = Number(editing.stock)
     if (!Number.isFinite(stock) || stock < 0) {
-      setError('Stock must be a valid number')
+      setError(t('admin.stockMustBeValid'))
       return
     }
 
@@ -140,7 +140,7 @@ export default function AdminInventoryPage() {
 
       if (!response.ok) {
         const err = await response.json()
-        throw new Error(err.error || 'Failed to update')
+        throw new Error(err.error || t('admin.failedToUpdate'))
       }
 
       setInventory((prev) =>
@@ -152,7 +152,7 @@ export default function AdminInventoryPage() {
       )
       setEditing(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save')
+      setError(err instanceof Error ? err.message : t('admin.failedToSave'))
     } finally {
       setSaving(null)
     }
@@ -180,7 +180,7 @@ export default function AdminInventoryPage() {
         body: JSON.stringify({ stock: newStock, available: newAvailable }),
       })
 
-      if (!response.ok) throw new Error('Failed to toggle')
+      if (!response.ok) throw new Error(t('admin.failedToToggle'))
 
       setInventory((prev) =>
         prev.map((i) =>
@@ -188,7 +188,7 @@ export default function AdminInventoryPage() {
         )
       )
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to toggle')
+      setError(err instanceof Error ? err.message : t('admin.failedToToggle'))
     } finally {
       setSaving(null)
     }
@@ -223,7 +223,7 @@ export default function AdminInventoryPage() {
             >
               <Package className="h-4 w-4" />
               <span>{t('admin.inStock')}</span>
-              <span className="ml-2 px-2 py-0.5 text-xs font-medium bg-green-100 text-green-700 rounded-full">
+              <span className="ms-2 px-2 py-0.5 text-xs font-medium bg-green-100 text-green-700 rounded-full">
                 {inStockItems.length}
               </span>
             </Button>
@@ -234,7 +234,7 @@ export default function AdminInventoryPage() {
             >
               <PackageX className="h-4 w-4" />
               <span>{t('admin.outOfStock')}</span>
-              <span className="ml-2 px-2 py-0.5 text-xs font-medium bg-red-100 text-red-700 rounded-full">
+              <span className="ms-2 px-2 py-0.5 text-xs font-medium bg-red-100 text-red-700 rounded-full">
                 {outOfStockItems.length}
               </span>
             </Button>
@@ -316,7 +316,7 @@ export default function AdminInventoryPage() {
                           : 'border-gray-200'
                       }`}
                     >
-                      <div className="flex-1 min-w-0 mr-4">
+                      <div className="flex-1 min-w-0 me-4">
                         <p className="font-medium truncate">{item.productName}</p>
                         <p className="text-sm text-gray-600">
                           {item.size} / {item.color}

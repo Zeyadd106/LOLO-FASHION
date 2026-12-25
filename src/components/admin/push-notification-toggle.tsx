@@ -9,6 +9,7 @@
 import { useState, useEffect } from 'react'
 import { Bell, BellOff, Loader2 } from 'lucide-react'
 import { usePushNotification } from '@/hooks/use-push-notification'
+import { useTranslation } from '@/hooks/use-translation'
 
 export function PushNotificationToggle() {
   const {
@@ -19,6 +20,7 @@ export function PushNotificationToggle() {
     subscribe,
     unsubscribe,
   } = usePushNotification()
+  const { t } = useTranslation()
 
   const [isLoading, setIsLoading] = useState(false)
   const [isEnabled, setIsEnabled] = useState(false)
@@ -72,7 +74,7 @@ export function PushNotificationToggle() {
     return (
       <div className="flex items-center gap-2 px-4 py-2 bg-white border border-brand-line rounded-lg text-sm text-gray-600">
         <BellOff className="h-4 w-4" />
-        <span>Notifications not supported</span>
+        <span>{t('admin.notificationsNotSupported')}</span>
       </div>
     )
   }
@@ -81,7 +83,7 @@ export function PushNotificationToggle() {
     return (
       <div className="flex items-center gap-2 px-4 py-2 bg-red-50 rounded-lg text-sm text-red-600">
         <BellOff className="h-4 w-4" />
-        <span>Notifications blocked</span>
+        <span>{t('admin.notificationsBlocked')}</span>
       </div>
     )
   }
@@ -98,7 +100,7 @@ export function PushNotificationToggle() {
         ) : (
           <Bell className="h-4 w-4" />
         )}
-        <span>Enable Notifications</span>
+        <span>{t('admin.enableNotifications')}</span>
       </button>
     )
   }
@@ -120,7 +122,7 @@ export function PushNotificationToggle() {
       ) : (
         <BellOff className="h-4 w-4" />
       )}
-      <span>{isEnabled ? 'Notifications On' : 'Notifications Off'}</span>
+      <span>{isEnabled ? t('admin.notificationsOn') : t('admin.notificationsOff')}</span>
     </button>
   )
 }

@@ -7,6 +7,8 @@ export const orderItemSchema = z.object({
   image: z.string().optional(),
   size: z.string().min(1, 'Size is required'),
   color: z.string().min(1, 'Color is required'),
+  customNotes: z.string().trim().max(500).optional(),
+  deliveryMethod: z.enum(['STANDARD', 'EXPRESS']).optional(),
   quantity: z.number().int().min(1, 'Quantity must be at least 1'),
   unitPrice: z.number().min(0),
   totalPrice: z.number().min(0),
@@ -23,6 +25,15 @@ export const checkoutSchema = z.object({
   notes: z.string().optional(),
   voucherCode: z.string().trim().max(32).optional(),
   items: z.array(orderItemSchema).optional(),
+  paymentMethod: z.enum(['VODAFONE_CASH', 'INSTAPAY']),
+  transactionRef: z.string().trim().max(100).optional(),
+  paymentScreenshot: z
+    .string()
+    .startsWith('data:image/', 'Payment screenshot is required')
+    .max(1_500_000, 'Screenshot is too large'),
+  paymentConfirmed: z
+    .boolean()
+    .refine((v) => v === true, 'Please confirm you completed the deposit transfer'),
 })
 
 export type CheckoutFormData = z.infer<typeof checkoutSchema>

@@ -14,7 +14,7 @@ if (publicVapidKey && privateVapidKey) {
   try {
     webpush = require('web-push')
     webpush.setVapidDetails(
-      'mailto:hello@lolofashion.com',
+      'mailto:lolofashion@gmail.com',
       publicVapidKey,
       privateVapidKey
     )

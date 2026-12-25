@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { ArrowRight, ArrowUp, CheckCircle2, Send } from 'lucide-react'
-import { FacebookIcon, InstagramIcon, TikTokIcon, MailIcon } from '@/components/icons'
+import { FacebookIcon, InstagramIcon, TikTokIcon, MailIcon, WhatsAppIcon } from '@/components/icons'
 import { siteConfig } from '@/lib/site'
 
 interface FooterProps {
@@ -44,6 +44,7 @@ export function Footer({ locale, t }: FooterProps) {
     { href: siteConfig.instagram, label: 'Instagram', Icon: InstagramIcon },
     { href: siteConfig.facebook, label: 'Facebook', Icon: FacebookIcon },
     { href: siteConfig.tiktok, label: 'TikTok', Icon: TikTokIcon },
+    { href: siteConfig.whatsappUrl, label: 'WhatsApp', Icon: WhatsAppIcon },
     { href: `mailto:${siteConfig.email}`, label: 'Email', Icon: MailIcon },
   ]
 
@@ -130,7 +131,7 @@ export function Footer({ locale, t }: FooterProps) {
           transition={{ duration: 0.6, ease: [0.22, 0.61, 0.36, 1] }}
           className="flex flex-col gap-6"
         >
-          <Link href="/" aria-label="LOLO FASHION — Home" className="inline-block w-fit">
+          <Link href="/" aria-label={`${t('common.brandName')} — ${t('common.home')}`} className="inline-block w-fit">
             <span className="text-2xl font-bold tracking-[0.28em] text-white">
               LOLO<span className="text-rosewood">FASHION</span>
             </span>
@@ -138,6 +139,32 @@ export function Footer({ locale, t }: FooterProps) {
           <p className="max-w-xs text-base leading-relaxed text-white/60">
             {t('hero.subtitle')}
           </p>
+
+          {/* Contact info */}
+          <div className="flex flex-col gap-1.5 text-sm text-white/60">
+            <a
+              href={`tel:${siteConfig.phone}`}
+              dir="ltr"
+              className="w-fit transition-colors hover:text-dusty"
+            >
+              {siteConfig.phone}
+            </a>
+            <a
+              href={`mailto:${siteConfig.email}`}
+              dir="ltr"
+              className="w-fit transition-colors hover:text-dusty"
+            >
+              {siteConfig.email}
+            </a>
+            <a
+              href={siteConfig.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-fit transition-colors hover:text-dusty"
+            >
+              WhatsApp · <span dir="ltr">{siteConfig.phone}</span>
+            </a>
+          </div>
 
           {/* Social Links */}
           <div className="flex flex-wrap gap-2 pt-2">
@@ -172,7 +199,7 @@ export function Footer({ locale, t }: FooterProps) {
           </p>
 
           <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:gap-6">
-            <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-white/50" aria-label="Footer legal">
+            <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-white/50" aria-label={t('common.footerLegal')}>
               <Link href="/returns" className="transition-colors duration-200 hover:text-white hover:text-dusty">
                 {t('footer.returns')}
               </Link>

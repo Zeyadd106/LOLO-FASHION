@@ -127,22 +127,7 @@ export default function AboutPage() {
                         {value.title}
                       </h2>
                       <div className="mt-4 space-y-3 text-sm leading-relaxed text-ink/75 md:text-base">
-                        <p>
-                          {
-                            {
-                              'about.ourStory':
-                                'LOLO FASHION was founded with a simple vision: to create elegant women\'s fashion that celebrates timeless beauty and modern sophistication. We believe that fashion should make every woman feel confident, graceful, and unforgettable.',
-                              'about.ourVision':
-                                'We envision a world where every woman has access to premium dresses and timeless styles that elevate her wardrobe. Our goal is to become the go-to destination for elegant fashion lovers who value quality, craftsmanship, and refined style.',
-                              'about.ourStyle':
-                                'Our style is defined by elegant silhouettes, luxurious fabrics, and a feminine edge. From evening dresses to timeless staples, every piece is designed to flatter, inspire, and leave a lasting impression.',
-                              'about.quality':
-                                'Quality is at the heart of everything we do. We carefully select premium fabrics, work with skilled artisans, and maintain rigorous quality standards to ensure that every dress meets our exacting expectations.',
-                              'about.community':
-                                'We are more than just a fashion brand — we are a community of women who share a passion for elegance and self-expression. Our customers inspire us, and we are committed to creating pieces that make them feel beautiful.',
-                            }[value.key] ?? ''
-                          }
-                        </p>
+                        <p>{t(`${value.key}Text`)}</p>
                       </div>
                     </div>
                   </motion.section>

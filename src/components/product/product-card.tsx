@@ -135,10 +135,10 @@ export function ProductCard({
           <p className="mt-0.5 text-xs uppercase tracking-wider text-ink/50">
             {product.category.name}
           </p>
-          <p className="mt-1 text-sm font-bold text-brand">
+          <p className="mt-1 text-sm font-bold text-brand" dir="ltr">
             {formatPrice(displayPrice, locale)}
             {isOnSale && (
-              <span className="ml-2 text-xs font-normal text-ink/50 line-through">
+              <span className="ms-2 text-xs font-normal text-ink/50 line-through">
                 {formatPrice(product.price, locale)}
               </span>
             )}

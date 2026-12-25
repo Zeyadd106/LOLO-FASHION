@@ -136,7 +136,7 @@ export default function CategoriesPage() {
           <div className="relative mx-auto max-w-7xl px-5 pb-20 pt-16 sm:px-8 sm:pb-28 sm:pt-24">
             {/* Breadcrumb */}
             <motion.nav
-              aria-label="Breadcrumb"
+              aria-label={t('common.breadcrumb')}
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, ease: 'easeOut' }}

@@ -244,7 +244,7 @@ export default function CollectionPage() {
 
           <div className="relative mx-auto max-w-7xl px-5 pb-20 pt-14 sm:px-8 sm:pb-28 sm:pt-20">
             <motion.nav
-              aria-label="Breadcrumb"
+              aria-label={t('common.breadcrumb')}
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, ease: 'easeOut' }}
@@ -523,10 +523,10 @@ export default function CollectionPage() {
             <div className="grid gap-5 sm:grid-cols-2">
               {[
                 {
-                  href: '/shop?newArrivals=true',
-                  name: isAr ? 'وصل حديثاً' : 'NEW ARRIVALS',
+                  href: '/size-guide',
+                  name: isAr ? 'دليل المقاسات' : 'SIZE GUIDE',
                   image: '/images/products/Evening dresses/navy.jpeg',
-                  tag: isAr ? 'أحدث القطع' : 'Latest pieces',
+                  tag: isAr ? 'اعثري على مقاسك' : 'Find your size',
                 },
                 {
                   href: '/shop',

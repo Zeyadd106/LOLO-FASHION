@@ -3,7 +3,6 @@
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useSearchParams } from 'next/navigation'
-import Link from 'next/link'
 import { Header } from '@/components/layout/header'
 import { Footer } from '@/components/layout/footer'
 import { ProductCard } from '@/components/product/product-card'
@@ -13,7 +12,7 @@ import { useTranslation } from '@/hooks/use-translation'
 import type { Product } from '@/types'
 import { useCart } from '@/hooks/use-cart'
 import { useWishlist } from '@/hooks/use-wishlist'
-import { Search, X, Sparkles, Filter, SlidersHorizontal, Flame } from 'lucide-react'
+import { Search, X, Sparkles, Filter, SlidersHorizontal } from 'lucide-react'
 
 /** The LOLO FASHION collections. */
 const SHOP_CATEGORIES = [
@@ -92,8 +91,6 @@ function ShopContent() {
   const [inStockOnly, setInStockOnly] = useState(false)
   const [sortBy, setSortBy] = useState('featured')
 
-  const isNewArrivalsPage = searchParams.get('newArrivals') === 'true'
-
   useEffect(() => {
     let cancelled = false
     const load = async () => {
@@ -104,7 +101,6 @@ function ShopContent() {
         if (selectedCategory) params.append('category', selectedCategory)
         if (selectedSize) params.append('size', selectedSize)
         if (inStockOnly) params.append('inStockOnly', 'true')
-        if (isNewArrivalsPage) params.append('newArrivals', 'true')
         params.append('sort', sortBy)
         const response = await fetch(`/api/products?${params.toString()}`)
         const data = await response.json()
@@ -121,7 +117,7 @@ function ShopContent() {
     return () => {
       cancelled = true
     }
-  }, [search, selectedCategory, selectedSize, inStockOnly, sortBy, isNewArrivalsPage])
+  }, [search, selectedCategory, selectedSize, inStockOnly, sortBy])
 
   const sizes = useMemo(() => ['S', 'M', 'L', 'XL', 'XXL'], [])
 
@@ -180,7 +176,7 @@ function ShopContent() {
   }
 
   return (
-    <div className={`flex min-h-screen flex-col ${isNewArrivalsPage ? 'bg-gradient-to-br from-brand/5 via-white to-brand/5' : 'bg-gradient-to-br from-white via-brand-mist/20 to-white'}`}>
+    <div className="flex min-h-screen flex-col bg-gradient-to-br from-white via-brand-mist/20 to-white">
       <Header
         locale={locale}
         setLocale={setLocale}
@@ -218,119 +214,41 @@ function ShopContent() {
           }}
         />
 
-        {/* Extra animated elements for new arrivals */}
-        {isNewArrivalsPage && (
-          <>
-            <motion.div
-              className="pointer-events-none absolute top-1/4 left-1/4 h-48 w-48 rounded-full bg-rosewood/5 blur-3xl"
-              animate={{
-                x: [0, 20, 0],
-                y: [0, -20, 0],
-                scale: [1, 1.3, 1],
-              }}
-              transition={{
-                duration: 6,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-            />
-            <motion.div
-              className="pointer-events-none absolute bottom-1/3 right-1/4 h-64 w-64 rounded-full bg-rosewood/5 blur-3xl"
-              animate={{
-                x: [0, -25, 0],
-                y: [0, 25, 0],
-                scale: [1, 1.4, 1],
-              }}
-              transition={{
-                duration: 7,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-            />
-          </>
-        )}
-
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {/* Page heading */}
           <motion.header
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className={`pt-10 pb-8 sm:pt-14 ${isNewArrivalsPage ? 'pt-16 pb-12 sm:pt-20' : ''}`}
+            className="pt-10 pb-8 sm:pt-14"
           >
-            {isNewArrivalsPage ? (
-              <>
-                <motion.div
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.2 }}
-                  className="mb-6 flex flex-wrap items-center gap-3"
-                >
-                  <motion.span
-                    animate={{ rotate: [0, 10, -10, 0] }}
-                    transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-                    className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-roselight to-brand-mist px-4 py-2 text-xs font-bold uppercase tracking-[0.25em] text-rosewood shadow-lg shadow-rosewood/30"
-                  >
-                    <Sparkles className="h-4 w-4 text-rosewood" />
-                    {t('home.newArrivals').toUpperCase()}
-                  </motion.span>
-                  <motion.span
-                    animate={{ rotate: [0, -10, 10, 0] }}
-                    transition={{ duration: 2, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
-                    className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-brand/10 to-brand/20 px-4 py-2 text-xs font-bold uppercase tracking-[0.25em] text-brand shadow-lg shadow-brand/20"
-                  >
-                    <Flame className="h-4 w-4 text-brand" />
-                    {locale === 'ar' ? 'الدروب الجديد وصل' : 'Just dropped'}
-                  </motion.span>
-                </motion.div>
-                <motion.h1
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 }}
-                  className="text-4xl font-bold tracking-tight text-ink sm:text-5xl lg:text-6xl"
-                >
-                  {t('home.newArrivals')}
-                </motion.h1>
-                <motion.p
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.4 }}
-                  className="mt-4 max-w-xl text-base leading-relaxed text-ink/60 sm:text-lg"
-                >
-                  {t('home.newArrivalsText')}
-                </motion.p>
-              </>
-            ) : (
-              <>
-                <motion.div
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.2 }}
-                  className="mb-4 flex items-center gap-2"
-                >
-                  <Sparkles className="h-4 w-4 text-brand" />
-                  <p className="text-xs font-bold uppercase tracking-[0.22em] text-ink/50">
-                    {t('nav.shop').toUpperCase()}
-                  </p>
-                </motion.div>
-                <motion.h1
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 }}
-                  className="text-3xl font-bold tracking-tight text-ink sm:text-4xl"
-                >
-                  {t('nav.shop')}
-                </motion.h1>
-                <motion.p
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.4 }}
-                  className="mt-3 max-w-xl text-sm leading-relaxed text-ink/60 sm:text-base"
-                >
-                  {t('home.shopByCategorySubtitle')}
-                </motion.p>
-              </>
-            )}
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.2 }}
+              className="mb-4 flex items-center gap-2"
+            >
+              <Sparkles className="h-4 w-4 text-brand" />
+              <p className="text-xs font-bold uppercase tracking-[0.22em] text-ink/50">
+                {t('nav.shop').toUpperCase()}
+              </p>
+            </motion.div>
+            <motion.h1
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+              className="text-3xl font-bold tracking-tight text-ink sm:text-4xl"
+            >
+              {t('nav.shop')}
+            </motion.h1>
+            <motion.p
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.4 }}
+              className="mt-3 max-w-xl text-sm leading-relaxed text-ink/60 sm:text-base"
+            >
+              {t('home.shopByCategorySubtitle')}
+            </motion.p>
           </motion.header>
 
           {/* Search + mobile filters */}
@@ -351,7 +269,7 @@ function ShopContent() {
                   placeholder={t('common.searchPlaceholder')}
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  className="h-12 rounded-full border-2 border-brand/20 bg-white/50 pl-12 pr-10 text-base transition-all duration-300 focus:border-brand focus:bg-white focus:shadow-lg focus:shadow-brand/20"
+                  className="h-12 rounded-full border-2 border-brand/20 bg-white/50 ps-12 pe-10 text-base transition-all duration-300 focus:border-brand focus:bg-white focus:shadow-lg focus:shadow-brand/20"
                   aria-label={t('common.search')}
                 />
               </motion.div>
@@ -395,24 +313,12 @@ function ShopContent() {
                         : 'border-brand/20 bg-white/50 text-ink hover:border-brand hover:text-brand-deep hover:shadow-md'
                     }`}
                   >
-                    {category.label}
+                    {category.slug === ''
+                      ? t('common.all')
+                      : t('nav.eveningDresses')}
                   </motion.button>
                 ))}
               </motion.div>
-              {isNewArrivalsPage && (
-                <motion.div
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.7 }}
-                >
-                  <Link
-                    href="/shop"
-                    className="inline-flex items-center gap-2 rounded-full border-2 border-brand/20 bg-white/50 px-4 py-2 text-sm font-semibold text-ink transition-all duration-300 hover:border-brand hover:bg-brand hover:text-white hover:shadow-lg hover:shadow-brand/30"
-                  >
-                    {t('common.viewAll')}
-                  </Link>
-                </motion.div>
-              )}
             </div>
           </motion.div>
 
@@ -604,7 +510,7 @@ function ShopContent() {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className={`grid gap-4 sm:grid-cols-3 lg:gap-6 ${isNewArrivalsPage ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : 'grid-cols-2'}`}
+                    className="grid gap-4 sm:grid-cols-3 lg:gap-6 grid-cols-2"
                   >
                     {filtered.map((product, index) => (
                       <motion.div
@@ -613,20 +519,8 @@ function ShopContent() {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         transition={{ delay: 1.2 + index * 0.05 }}
                         whileHover={{ y: -8, scale: 1.02 }}
-                        className={`relative overflow-hidden rounded-none bg-white shadow-lg transition-all duration-300 hover:shadow-2xl hover:shadow-brand/20 ${
-                          isNewArrivalsPage ? 'ring-2 ring-brand/20 hover:ring-brand/40' : ''
-                        }`}
+                        className="relative overflow-hidden rounded-none bg-white shadow-lg transition-all duration-300 hover:shadow-2xl hover:shadow-brand/20"
                       >
-                        {isNewArrivalsPage && product.newArrival && (
-                          <motion.div
-                            initial={{ opacity: 0, scale: 0.8 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ delay: 1.3 + index * 0.05 }}
-                            className="pointer-events-none absolute top-3 left-3 z-10 rounded-full bg-gradient-to-r from-brand to-rosewood px-3 py-1 text-xs font-bold text-white shadow-lg shadow-rosewood/30"
-                          >
-                            NEW
-                          </motion.div>
-                        )}
                         <ProductCard
                           product={product}
                           locale={locale}
@@ -640,13 +534,6 @@ function ShopContent() {
                           className="pointer-events-none absolute inset-0 rounded-none bg-gradient-to-br from-brand/5 via-transparent to-transparent opacity-0 transition-opacity duration-300"
                           whileHover={{ opacity: 1 }}
                         />
-                        {/* Extra shine effect for new arrivals */}
-                        {isNewArrivalsPage && (
-                          <motion.div
-                            className="pointer-events-none absolute inset-0 rounded-none bg-gradient-to-br from-rosewood/5 via-transparent to-transparent opacity-0 transition-opacity duration-300"
-                            whileHover={{ opacity: 1 }}
-                          />
-                        )}
                       </motion.div>
                     ))}
                   </motion.div>

@@ -20,17 +20,22 @@ import {
   ArrowRight,
   Banknote,
   Check,
+  Copy,
+  ImagePlus,
   Loader2,
   Lock,
   MapPin,
   RefreshCcw,
   ShieldCheck,
   ShoppingBag,
+  Smartphone,
   Tag,
   Truck,
   User,
   X,
+  Zap,
 } from 'lucide-react'
+import { siteConfig } from '@/lib/site'
 
 /* ---------------------------------------------------------------------------
  * Checkout — conversion-tuned flow:
@@ -54,6 +59,40 @@ export default function CheckoutPage() {
   const [voucherError, setVoucherError] = useState('')
   const [isApplyingVoucher, setIsApplyingVoucher] = useState(false)
   const [placedOrder, setPlacedOrder] = useState<string | null>(null)
+  const [copiedNumber, setCopiedNumber] = useState(false)
+  const [screenshotName, setScreenshotName] = useState('')
+
+  const copyPaymentNumber = async () => {
+    try {
+      await navigator.clipboard.writeText(siteConfig.ordering.paymentNumber)
+      setCopiedNumber(true)
+      setTimeout(() => setCopiedNumber(false), 1600)
+    } catch {
+      // Clipboard unavailable — the number is still visible on screen.
+    }
+  }
+
+  // Compress a screenshot client-side before storing it as a data URL.
+  const handleScreenshot = (file: File | null) => {
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      const img = new window.Image()
+      img.onload = () => {
+        const maxDim = 1280
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height))
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.round(img.width * scale)
+        canvas.height = Math.round(img.height * scale)
+        canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height)
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.72)
+        setValue('paymentScreenshot', dataUrl, { shouldValidate: false })
+        setScreenshotName(file.name)
+      }
+      img.src = String(reader.result)
+    }
+    reader.readAsDataURL(file)
+  }
 
   // A voucher discount depends on the subtotal — clear it when the cart changes.
   useEffect(() => {
@@ -66,6 +105,14 @@ export default function CheckoutPage() {
 
   const discount = appliedVoucher?.discount ?? 0
   const orderTotal = Math.max(0, cartTotal - discount)
+
+  // Deposit & delivery calculations (deposit is part of the product price,
+  // never an extra charge; express fee is added on top).
+  const hasExpress = cart.some((item) => item.deliveryMethod === 'EXPRESS')
+  const expressFee = hasExpress ? siteConfig.ordering.expressFee : 0
+  const depositAmount = siteConfig.ordering.deposit
+  const grandTotal = orderTotal + expressFee
+  const remainingAfterDeposit = Math.max(0, orderTotal - depositAmount + expressFee)
 
   const formatEGP = (amount: number) =>
     new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', {
@@ -107,10 +154,15 @@ export default function CheckoutPage() {
   const {
     register,
     handleSubmit,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<CheckoutFormData>({
     resolver: zodResolver(checkoutSchema),
+    defaultValues: { paymentMethod: 'VODAFONE_CASH' },
   })
+
+  const selectedPaymentMethod = watch('paymentMethod')
 
   const onSubmit = async (data: CheckoutFormData) => {
     if (cart.length === 0) {
@@ -136,7 +188,7 @@ export default function CheckoutPage() {
 
       if (!response.ok) {
         const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to create order')
+        throw new Error(errorData.error || t('errors.checkoutError'))
       }
 
       const order = await response.json()
@@ -228,11 +280,13 @@ export default function CheckoutPage() {
                   {locale === 'ar' ? 'خطوة واحدة وتستلم' : 'Almost yours.'}
                 </h1>
                 <p className="mt-3 max-w-xl text-sm text-ink/60">
-                  {t('checkout.cashOnDeliveryNote')}
+                  {locale === 'ar'
+                    ? `عربون ${formatEGP(depositAmount)} عبر فودافون كاش أو إنستاباي — طلبك بيتأكد بعد مراجعة الدفع.`
+                    : `${formatEGP(depositAmount)} deposit via Vodafone Cash or InstaPay — your order is confirmed after payment review.`}
                 </p>
               </div>
 
-              <ol className="flex items-center gap-1.5 sm:gap-2" aria-label="Checkout progress">
+              <ol className="flex items-center gap-1.5 sm:gap-2" aria-label={t('common.checkoutProgress')}>
                 {steps.map((step, i) => (
                   <li key={step.label} className="flex items-center gap-1.5 sm:gap-2">
                     {step.href ? (
@@ -319,6 +373,7 @@ export default function CheckoutPage() {
                         <Input
                           id="email"
                           type="email"
+                          dir="ltr"
                           {...register('email')}
                           error={errors.email?.message}
                         />
@@ -328,6 +383,7 @@ export default function CheckoutPage() {
                         <Input
                           id="phone"
                           type="tel"
+                          dir="ltr"
                           placeholder="01xxxxxxxxx"
                           {...register('phone')}
                           error={errors.phone?.message}
@@ -335,7 +391,7 @@ export default function CheckoutPage() {
                       </div>
                       <div>
                         <Label htmlFor="secondaryPhone">{t('checkout.secondaryPhone')}</Label>
-                        <Input id="secondaryPhone" type="tel" {...register('secondaryPhone')} />
+                        <Input id="secondaryPhone" type="tel" dir="ltr" {...register('secondaryPhone')} />
                       </div>
                     </div>
                   </section>
@@ -371,35 +427,171 @@ export default function CheckoutPage() {
                     </div>
                   </section>
 
-                  {/* 03 Payment */}
+                  {/* 03 Deposit payment */}
                   <section className="rounded-none border border-brand-line bg-white p-6 shadow-[0_20px_50px_-32px_rgb(0_0_0_0.35)] sm:p-8">
                     <div className="mb-6 flex items-center gap-3">
                       <span className="us-section-num flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold">
                         03
                       </span>
-                      <h2 className="text-lg font-bold text-ink">
-                        {t('checkout.paymentMethod')}
+                      <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
+                        <Banknote className="h-5 w-5" aria-hidden />
+                        {locale === 'ar' ? 'عربون وتأكيد الدفع' : 'Deposit & payment confirmation'}
                       </h2>
                     </div>
-                    <div className="us-pay-selected flex items-start gap-4 rounded-none border-2 border-brand bg-brand-mist/40 p-5 transition-all duration-300">
-                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-none bg-brand text-white">
-                        <Banknote className="h-6 w-6" aria-hidden />
-                      </span>
-                      <div className="flex-1">
-                        <p className="flex items-center gap-2 font-bold text-ink">
-                          {t('checkout.cashOnDelivery')}
-                          <span className="rounded-full bg-green-600 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-                            {locale === 'ar' ? 'مفعّلة' : 'Active'}
-                          </span>
-                        </p>
-                        <p className="mt-1 text-sm text-ink/60">
-                          {t('checkout.cashOnDeliveryNote')}
-                        </p>
-                      </div>
-                      <span className="us-check-pop flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-green-600 text-white">
-                        <Check className="h-4 w-4" aria-hidden />
-                      </span>
+
+                    {/* Deposit notice */}
+                    <div className="rounded-none border border-brand-line bg-brand-mist/50 p-4 text-sm leading-relaxed text-ink/75">
+                      {locale === 'ar'
+                        ? `لتأكيد طلبك، مطلوب عربون ${formatEGP(depositAmount)}. المبلغ بيتخصم من سعر المنتج، ورسوم التوصيل بتتحسب منفصلة. الطلب بيتأكد بعد مراجعة الدفع من الإدارة.`
+                        : `To confirm your order, a deposit of ${formatEGP(depositAmount)} is required. This amount will be deducted from your total product price. Delivery fees are calculated separately. Your order is confirmed after the store verifies your payment.`}
                     </div>
+
+                    {/* Payment method */}
+                    <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                      {(
+                        [
+                          { value: 'VODAFONE_CASH' as const, label: 'Vodafone Cash', Icon: Smartphone },
+                          { value: 'INSTAPAY' as const, label: 'InstaPay', Icon: Banknote },
+                        ]
+                      ).map(({ value, label, Icon }) => {
+                        const selected = selectedPaymentMethod === value
+                        return (
+                          <label
+                            key={value}
+                            className={`flex cursor-pointer items-center gap-3 rounded-none border-2 p-4 transition-all duration-300 ${
+                              selected
+                                ? 'border-brand-deep bg-brand-mist/40'
+                                : 'border-brand-line bg-white hover:border-brand-deep/50'
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              value={value}
+                              {...register('paymentMethod')}
+                              className="sr-only"
+                            />
+                            <span
+                              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-none ${
+                                selected ? 'bg-brand text-white' : 'bg-brand-mist text-ink/60'
+                              }`}
+                            >
+                              <Icon className="h-5 w-5" aria-hidden />
+                            </span>
+                            <span className="flex-1">
+                              <span className="block text-sm font-bold text-ink">{label}</span>
+                              <span className="block text-[11px] font-semibold text-green-700">
+                                {locale === 'ar' ? 'متاح' : 'Available'}
+                              </span>
+                            </span>
+                            <span
+                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                                selected ? 'border-brand bg-brand text-white' : 'border-brand-line'
+                              }`}
+                            >
+                              {selected && <Check className="h-3 w-3" aria-hidden />}
+                            </span>
+                          </label>
+                        )
+                      })}
+                    </div>
+                    {errors.paymentMethod && (
+                      <p className="mt-2 text-xs font-bold text-red-600">{errors.paymentMethod.message}</p>
+                    )}
+
+                    {/* Transfer instructions */}
+                    <div className="mt-5 rounded-none border border-brand-line bg-white p-4">
+                      <p className="text-sm text-ink/70">
+                        {locale === 'ar'
+                          ? `حوّل عربون ${formatEGP(depositAmount)} عن طريق ${selectedPaymentMethod === 'INSTAPAY' ? 'إنستاباي' : 'فودافون كاش'} على الرقم:`
+                          : `Transfer your ${formatEGP(depositAmount)} deposit using ${selectedPaymentMethod === 'INSTAPAY' ? 'InstaPay' : 'Vodafone Cash'} to:`}
+                      </p>
+                      <div className="mt-3 flex flex-wrap items-center gap-3">
+                        <span dir="ltr" className="rounded-none border border-brand-line bg-brand-mist/50 px-4 py-2.5 font-mono text-lg font-bold tracking-wider text-ink">
+                          {siteConfig.ordering.paymentNumber}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={copyPaymentNumber}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-brand-deep px-4 py-2 text-xs font-bold text-brand transition-colors hover:bg-brand hover:text-white"
+                        >
+                          {copiedNumber ? (
+                            <>
+                              <Check className="h-3.5 w-3.5" aria-hidden />
+                              {locale === 'ar' ? 'تم النسخ' : 'Copied'}
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" aria-hidden />
+                              {locale === 'ar' ? 'نسخ الرقم' : 'Copy number'}
+                            </>
+                          )}
+                        </button>
+                      </div>
+                      <ol className="mt-4 list-decimal space-y-1.5 ps-5 text-xs leading-relaxed text-ink/60">
+                        <li>{locale === 'ar' ? 'أكمل التحويل بمبلغ ٥٠٠ ج.م.' : 'Complete the transfer of 500 EGP.'}</li>
+                        <li>{locale === 'ar' ? 'لو عندك رقم العملية أو المرجع، اكتبه في الخانة بالأسفل (اختياري).' : 'If you have a transaction reference or ID, enter it below (optional).'}</li>
+                        <li>{locale === 'ar' ? 'ارفع صورة إثبات التحويل — مطلوبة.' : 'Upload a payment screenshot — required.'}</li>
+                        <li>{locale === 'ar' ? 'أكد إنك خلصت التحويل — الطلب هيتراجع قبل التأكيد.' : 'Confirm you completed the transfer — the order is reviewed before confirmation.'}</li>
+                      </ol>
+                    </div>
+
+                    {/* Transaction reference */}
+                    <div className="mt-4">
+                      <Label htmlFor="transactionRef">
+                        {locale === 'ar' ? 'رقم العملية / المرجع' : 'Transaction reference / ID'}
+                        <span className="ms-1 font-normal normal-case text-ink/40">({locale === 'ar' ? 'اختياري' : 'optional'})</span>
+                      </Label>
+                      <Input
+                        id="transactionRef"
+                        dir="ltr"
+                        placeholder={locale === 'ar' ? 'مثال: VFC123456789' : 'e.g. VFC123456789'}
+                        {...register('transactionRef')}
+                        error={errors.transactionRef?.message}
+                      />
+                    </div>
+
+                    {/* Screenshot (optional) */}
+                    <div className="mt-4">
+                      <Label htmlFor="payment-screenshot">
+                        {locale === 'ar' ? 'صورة إثبات التحويل' : 'Payment screenshot'}
+                        <span className="text-red-500"> *</span>
+                      </Label>
+                      <input type="hidden" {...register('paymentScreenshot')} />
+                      <label
+                        htmlFor="payment-screenshot"
+                        className="flex cursor-pointer items-center justify-center gap-2 rounded-none border-2 border-dashed border-brand-line bg-brand-mist/30 px-4 py-5 text-sm font-semibold text-ink/60 transition-colors hover:border-brand-deep hover:text-ink"
+                      >
+                        <ImagePlus className="h-5 w-5" aria-hidden />
+                        {screenshotName || (locale === 'ar' ? 'اختر صورة' : 'Choose an image')}
+                      </label>
+                      <input
+                        id="payment-screenshot"
+                        type="file"
+                        accept="image/*"
+                        className="sr-only"
+                        onChange={(e) => handleScreenshot(e.target.files?.[0] ?? null)}
+                      />
+                      {errors.paymentScreenshot && (
+                        <p className="mt-2 text-xs font-bold text-red-600">{errors.paymentScreenshot.message}</p>
+                      )}
+                    </div>
+
+                    {/* Confirmation checkbox */}
+                    <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-none border border-brand-line bg-white p-4">
+                      <input
+                        type="checkbox"
+                        {...register('paymentConfirmed')}
+                        className="mt-0.5 h-5 w-5 shrink-0 accent-[#54263D]"
+                      />
+                      <span className="text-sm leading-relaxed text-ink/75">
+                        {locale === 'ar'
+                          ? 'أؤكد إني حولت مبلغ العربون ٥٠٠ ج.م بنجاح وعايز أطلب تأكيد الطلب.'
+                          : 'I confirm I have transferred the 500 EGP deposit and want to submit this order for verification.'}
+                      </span>
+                    </label>
+                    {errors.paymentConfirmed && (
+                      <p className="mt-2 text-xs font-bold text-red-600">{errors.paymentConfirmed.message}</p>
+                    )}
                   </section>
 
                   <button
@@ -414,7 +606,7 @@ export default function CheckoutPage() {
                       </>
                     ) : (
                       <>
-                        {t('checkout.placeOrder')} · {formatEGP(orderTotal)}
+                        {t('checkout.placeOrder')} · {formatEGP(grandTotal)}
                         <ArrowRight
                           className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1"
                           aria-hidden
@@ -477,8 +669,19 @@ export default function CheckoutPage() {
                               <p className="truncate text-sm font-bold">{item.productName}</p>
                               <p className="text-xs text-white/55">
                                 {item.size} / {item.color}
+                                {item.deliveryMethod === 'EXPRESS' && (
+                                  <span className="ms-1.5 inline-flex items-center gap-0.5 font-bold text-dusty">
+                                    <Zap className="h-3 w-3" aria-hidden />
+                                    {locale === 'ar' ? 'سريع' : 'Express'}
+                                  </span>
+                                )}
                               </p>
-                              <p className="mt-0.5 text-sm font-bold text-dusty">
+                              {item.customNotes && (
+                                <p className="mt-0.5 truncate text-[11px] italic text-white/45" title={item.customNotes}>
+                                  “{item.customNotes}”
+                                </p>
+                              )}
+                              <p dir="ltr" className="mt-0.5 text-sm font-bold text-dusty">
                                 {formatEGP(item.totalPrice)}
                               </p>
                             </div>
@@ -501,7 +704,7 @@ export default function CheckoutPage() {
                           >
                             <span className="flex items-center gap-2 font-bold text-green-300">
                               <Tag className="h-4 w-4" aria-hidden />
-                              {appliedVoucher.code} · −{formatEGP(appliedVoucher.discount)}
+                              <span dir="ltr">{appliedVoucher.code} · −{formatEGP(appliedVoucher.discount)}</span>
                             </span>
                             <button
                               type="button"
@@ -568,7 +771,7 @@ export default function CheckoutPage() {
                     <div className="mt-5 space-y-2 border-t border-white/10 pt-5 text-sm">
                       <div className="flex justify-between">
                         <span className="text-white/60">{t('cart.subtotal')}</span>
-                        <span className="font-bold">{formatEGP(cartTotal)}</span>
+                        <span className="font-bold" dir="ltr">{formatEGP(cartTotal)}</span>
                       </div>
                       <AnimatePresence>
                         {appliedVoucher && (
@@ -579,28 +782,49 @@ export default function CheckoutPage() {
                             className="us-accordion flex justify-between text-green-300"
                           >
                             <span>{t('voucher.discount')}</span>
-                            <span className="font-bold">−{formatEGP(discount)}</span>
+                            <span className="font-bold" dir="ltr">−{formatEGP(discount)}</span>
                           </motion.div>
                         )}
                       </AnimatePresence>
                       <div className="flex justify-between">
-                        <span className="text-white/60">{locale === 'ar' ? 'التوصيل' : 'Delivery'}</span>
-                        <span className="font-bold text-green-400">
-                          {locale === 'ar' ? 'عند الاستلام' : 'On delivery'}
+                        <span className="text-white/60">
+                          {hasExpress
+                            ? locale === 'ar'
+                              ? 'توصيل سريع — ٣–٥ أيام'
+                              : 'Express delivery — 3–5 days'
+                            : locale === 'ar'
+                              ? 'توصيل عادي — ١٠–١٥ يوم'
+                              : 'Standard delivery — 10–15 days'}
                         </span>
+                        <span dir="ltr" className={`font-bold ${expressFee > 0 ? 'text-dusty' : 'text-white/60'}`}>
+                          {expressFee > 0 ? `+${formatEGP(expressFee)}` : locale === 'ar' ? 'يُحدد لاحقاً' : 'TBC'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-white/60">
+                          {locale === 'ar' ? 'العربون المطلوب' : 'Deposit required'}
+                        </span>
+                        <span className="font-bold text-green-300" dir="ltr">{formatEGP(depositAmount)}</span>
+                      </div>
+                      <div className="flex justify-between text-xs">
+                        <span className="text-white/45">
+                          {locale === 'ar' ? 'رصيد المنتج بعد خصم العربون' : 'Product balance after deposit'}
+                        </span>
+                        <span className="font-semibold text-white/70" dir="ltr">{formatEGP(remainingAfterDeposit)}</span>
                       </div>
                       <div className="flex items-baseline justify-between pt-1">
                         <span className="font-bold">{t('cart.total')}</span>
                         <AnimatePresence mode="wait">
                           <motion.span
-                            key={orderTotal}
+                            key={grandTotal}
                             initial={{ opacity: 0, scale: 0.92 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.92 }}
                             transition={{ duration: 0.22 }}
                             className="text-3xl font-extrabold tracking-tight text-dusty"
+                            dir="ltr"
                           >
-                            {formatEGP(orderTotal)}
+                            {formatEGP(grandTotal)}
                           </motion.span>
                         </AnimatePresence>
                       </div>
@@ -608,7 +832,8 @@ export default function CheckoutPage() {
 
                     <div className="mt-5 space-y-2 border-t border-white/10 pt-5 text-xs text-white/60">
                       {[
-                        { Icon: Truck, label: locale === 'ar' ? 'توصيل ٢-٥ أيام عمل' : '2–5 business day delivery' },
+                        { Icon: Truck, label: hasExpress ? (locale === 'ar' ? 'توصيل سريع ٣–٥ أيام' : 'Express delivery 3–5 days') : (locale === 'ar' ? 'توصيل عادي ١٠–١٥ يوم' : 'Standard delivery 10–15 days') },
+                        { Icon: Banknote, label: locale === 'ar' ? `عربون ${formatEGP(depositAmount)} — بيتأكد بعد مراجعة الدفع` : `${formatEGP(depositAmount)} deposit — confirmed after payment review` },
                         { Icon: RefreshCcw, label: locale === 'ar' ? 'استبدال المقاس مجاناً' : 'Free size exchange' },
                       ].map(({ Icon, label }) => (
                         <p key={label} className="flex items-center gap-2">
@@ -647,10 +872,15 @@ export default function CheckoutPage() {
                 <Check className="h-10 w-10" aria-hidden />
               </span>
               <h2 className="mt-6 text-2xl font-bold text-ink">
-                {locale === 'ar' ? 'طلبك اتأكد!' : 'Order placed!'}
+                {locale === 'ar' ? 'طلبك اتبعت للمراجعة!' : 'Order submitted!'}
               </h2>
               <p className="mt-2 text-sm font-bold tracking-wider text-ink/60">
                 {placedOrder}
+              </p>
+              <p className="mt-3 text-xs leading-relaxed text-ink/50">
+                {locale === 'ar'
+                  ? 'طلبك في انتظار مراجعة العربون — هيتأكد بعد ما نتأكد من التحويل.'
+                  : 'Your order is pending deposit verification — it will be confirmed once we verify the transfer.'}
               </p>
               <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-ink/50">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />

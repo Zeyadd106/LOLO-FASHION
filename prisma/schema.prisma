@@ -105,6 +105,13 @@ model Order {
   notes          String?
   paymentMethod  String      @default("CASH_ON_DELIVERY")
   status         String      @default("NEW")
+  deliveryMethod String      @default("STANDARD")
+  expressFee     Int         @default(0)
+  depositAmount  Int         @default(0)
+  depositStatus  String      @default("PENDING")
+  transactionRef String?
+  paymentScreenshot String?
+  depositReviewedAt DateTime?
   subtotal       Int
   voucherCode    String?
   discountAmount Int         @default(0)
@@ -128,6 +135,8 @@ model OrderItem {
   productName String
   size        String
   color       String
+  customNotes String?
+  deliveryMethod String @default("STANDARD")
   quantity    Int
   unitPrice   Int
   totalPrice  Int
