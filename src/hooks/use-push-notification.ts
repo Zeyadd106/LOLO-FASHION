@@ -24,12 +24,16 @@ const subscribeToWindowFocus = (onStoreChange: () => void) => {
 export function usePushNotification() {
   const isSupported = useSyncExternalStore(
     subscribeToNothing,
-    () => 'serviceWorker' in navigator && 'PushManager' in window,
+    () =>
+      'serviceWorker' in navigator &&
+      'PushManager' in window &&
+      'Notification' in window,
     () => false
   )
   const permission = useSyncExternalStore<NotificationPermission>(
     subscribeToWindowFocus,
-    () => Notification.permission,
+    () =>
+      typeof Notification !== 'undefined' ? Notification.permission : 'default',
     () => 'default'
   )
   const [subscription, setSubscription] = useState<PushSubscription | null>(null)
@@ -68,7 +72,7 @@ export function usePushNotification() {
   }, [isSupported])
 
   const requestPermission = async (): Promise<boolean> => {
-    if (!isSupported) {
+    if (!isSupported || typeof Notification === 'undefined') {
       console.warn('[Push] Push notifications not supported')
       return false
     }
