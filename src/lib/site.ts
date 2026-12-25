@@ -35,7 +35,9 @@ export const siteConfig = {
     deposit: 500,
     // Extra fee (EGP) for express delivery (3–5 days).
     expressFee: 350,
-    // Vodafone Cash / InstaPay number the customer transfers the deposit to.
+    // Vodafone Cash number the customer transfers the deposit to.
     paymentNumber: '01016055572',
+    // InstaPay number the customer transfers the deposit to.
+    instapayNumber: '01015040447',
   },
 }

@@ -64,7 +64,11 @@ export default function CheckoutPage() {
 
   const copyPaymentNumber = async () => {
     try {
-      await navigator.clipboard.writeText(siteConfig.ordering.paymentNumber)
+      const number =
+        getValues('paymentMethod') === 'INSTAPAY'
+          ? siteConfig.ordering.instapayNumber
+          : siteConfig.ordering.paymentNumber
+      await navigator.clipboard.writeText(number)
       setCopiedNumber(true)
       setTimeout(() => setCopiedNumber(false), 1600)
     } catch {
@@ -156,6 +160,7 @@ export default function CheckoutPage() {
     handleSubmit,
     setValue,
     watch,
+    getValues,
     formState: { errors },
   } = useForm<CheckoutFormData>({
     resolver: zodResolver(checkoutSchema),
@@ -163,6 +168,10 @@ export default function CheckoutPage() {
   })
 
   const selectedPaymentMethod = watch('paymentMethod')
+  const depositNumber =
+    selectedPaymentMethod === 'INSTAPAY'
+      ? siteConfig.ordering.instapayNumber
+      : siteConfig.ordering.paymentNumber
 
   const onSubmit = async (data: CheckoutFormData) => {
     if (cart.length === 0) {
@@ -507,7 +516,7 @@ export default function CheckoutPage() {
                       </p>
                       <div className="mt-3 flex flex-wrap items-center gap-3">
                         <span dir="ltr" className="rounded-none border border-brand-line bg-brand-mist/50 px-4 py-2.5 font-mono text-lg font-bold tracking-wider text-ink">
-                          {siteConfig.ordering.paymentNumber}
+                          {depositNumber}
                         </span>
                         <button
                           type="button"

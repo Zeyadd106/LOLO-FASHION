@@ -25,7 +25,6 @@ import {
   Heart,
   Minus,
   Plus,
-  RefreshCcw,
   Ruler,
   ShieldCheck,
   ShoppingBag,
@@ -439,17 +438,6 @@ export default function ProductPage() {
         </p>
       ),
     },
-    {
-      id: 'exchange',
-      title: isAr ? 'الاستبدال' : 'Exchange & returns',
-      body: (
-        <p className="text-sm leading-relaxed text-ink/75">
-          {isAr
-            ? 'استبدال المقاس مجاناً خلال ١٤ يوم بشرط عدم الاستخدام ووجود التكت.'
-            : 'Free size exchange within 14 days — unworn, tags attached. See the Exchange & Returns page for details.'}
-        </p>
-      ),
-    },
   ]
 
   return (
@@ -833,7 +821,7 @@ export default function ProductPage() {
                     </span>
                     <span className="flex items-center gap-1.5 rounded-full border border-brand-line bg-white px-3 py-1.5">
                       <Copy className="h-3.5 w-3.5 text-rosewood" aria-hidden />
-                      InstaPay · <span dir="ltr">{siteConfig.ordering.paymentNumber}</span>
+                      InstaPay · <span dir="ltr">{siteConfig.ordering.instapayNumber}</span>
                     </span>
                   </div>
 
@@ -950,11 +938,10 @@ export default function ProductPage() {
                 </div>
 
                 {/* Trust */}
-                <div className="mt-6 grid grid-cols-3 gap-2 rounded-none border border-brand-line bg-brand-mist/40 p-4 text-center">
+                <div className="mt-6 grid grid-cols-2 gap-2 rounded-none border border-brand-line bg-brand-mist/40 p-4 text-center">
                   {[
                     { Icon: Banknote, label: isAr ? `عربون ${format(siteConfig.ordering.deposit)}` : `${format(siteConfig.ordering.deposit)} deposit` },
                     { Icon: ShieldCheck, label: isAr ? 'تأكيد بعد مراجعة الدفع' : 'Confirmed after payment review' },
-                    { Icon: RefreshCcw, label: isAr ? 'استبدال ١٤ يوم' : '14-day exchange' },
                   ].map(({ Icon, label }) => (
                     <div key={label} className="flex flex-col items-center gap-1.5">
                       <Icon className="h-5 w-5" aria-hidden />
